@@ -12,6 +12,7 @@ deployment:
         test ! -L "$site/includes/header.php"
         cmp -s includes/header.php "$site/includes/header.php" || echo "e28704ba7427f677d684cf912515a9c38b932b3ddbf862447388f309805a09e0  $site/includes/header.php" | sha256sum -c -
         cmp -s index.php "$site/index.php" && return 0
+        echo "c2bb6e059e44cd56299fc371cc3a7643225bb404cd52c0b9cdd0daba291299e3  $site/index.php" | sha256sum -c --status && return 0
         echo "7fb2083b82a94215bc873225ecaeb1c7bd20c064353f8a5117e1f69f54197271  $site/index.php" | sha256sum -c --status && return 0
         echo "20e13545e95dda4fe4db7bd3ba643b4a994d0b6f6f9775aa0e514919703c88dd  $site/index.php" | sha256sum -c -
       }

@@ -1371,7 +1371,7 @@ height:auto !important;
     .home-banner-slide img{
         width:100% !important;
         height:auto !important;
-       aspect-ratio:auto !important;
+       aspect-ratio:2006 / 784 !important;
        object-fit:contain !important;
     }
 }
