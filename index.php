@@ -20,6 +20,12 @@ $meta = seo_meta([
 ]);
 
 $bodyClass = 'home';
+$meta .= <<<'HTML'
+<link rel="preload" as="image" type="image/webp" fetchpriority="high" media="(max-width: 480px)" href="/assets/images/hero/1-scientific-equipment-800.webp">
+<link rel="preload" as="image" type="image/webp" fetchpriority="high" media="(480px < width <= 768px)" href="/assets/images/hero/1-scientific-equipment-960.webp">
+<link rel="preload" as="image" type="image/webp" fetchpriority="high" media="(768px < width <= 1440px) and (max-resolution: 1.25dppx)" href="/assets/images/hero/1-scientific-equipment-1440.webp">
+<link rel="preload" as="image" type="image/webp" fetchpriority="high" media="(width > 1440px), (width > 768px) and (resolution > 1.25dppx)" href="/assets/images/hero/1-scientific-equipment-full.webp">
+HTML;
 
 require __DIR__ . '/includes/header.php';
 ?>
@@ -41,6 +47,7 @@ require __DIR__ . '/includes/header.php';
                 <picture>
                     <source type="image/webp" media="(max-width: 480px)" srcset="/assets/images/hero/1-scientific-equipment-800.webp">
                     <source type="image/webp" media="(max-width: 768px)" srcset="/assets/images/hero/1-scientific-equipment-960.webp">
+                    <source type="image/webp" media="(max-width: 1440px) and (max-resolution: 1.25dppx)" srcset="/assets/images/hero/1-scientific-equipment-1440.webp">
                     <source type="image/webp" srcset="/assets/images/hero/1-scientific-equipment-full.webp">
                     <img
                   src="/assets/images/hero/1-scientific-equipment.png"
@@ -64,6 +71,7 @@ require __DIR__ . '/includes/header.php';
                 <picture>
                     <source type="image/webp" media="(max-width: 480px)" srcset="/assets/images/hero/2-hospital-medical-800.webp">
                     <source type="image/webp" media="(max-width: 768px)" srcset="/assets/images/hero/2-hospital-medical-960.webp">
+                    <source type="image/webp" media="(max-width: 1440px) and (max-resolution: 1.25dppx)" srcset="/assets/images/hero/2-hospital-medical-1440.webp">
                     <source type="image/webp" srcset="/assets/images/hero/2-hospital-medical-full.webp">
                     <img
                  src="/assets/images/hero/2-hospital-medical.png"
@@ -87,6 +95,7 @@ require __DIR__ . '/includes/header.php';
                 <picture>
                     <source type="image/webp" media="(max-width: 480px)" srcset="/assets/images/hero/3-laboratory-glassware-800.webp">
                     <source type="image/webp" media="(max-width: 768px)" srcset="/assets/images/hero/3-laboratory-glassware-960.webp">
+                    <source type="image/webp" media="(max-width: 1440px) and (max-resolution: 1.25dppx)" srcset="/assets/images/hero/3-laboratory-glassware-1440.webp">
                     <source type="image/webp" srcset="/assets/images/hero/3-laboratory-glassware-full.webp">
                     <img
                  src="/assets/images/hero/3-laboratory-glassware.png"
@@ -110,6 +119,7 @@ require __DIR__ . '/includes/header.php';
                 <picture>
                     <source type="image/webp" media="(max-width: 480px)" srcset="/assets/images/hero/4-testing-equipment-800.webp">
                     <source type="image/webp" media="(max-width: 768px)" srcset="/assets/images/hero/4-testing-equipment-960.webp">
+                    <source type="image/webp" media="(max-width: 1440px) and (max-resolution: 1.25dppx)" srcset="/assets/images/hero/4-testing-equipment-1440.webp">
                     <source type="image/webp" srcset="/assets/images/hero/4-testing-equipment-full.webp">
                     <img
                    src="/assets/images/hero/4-testing-equipment.png"
@@ -133,6 +143,7 @@ require __DIR__ . '/includes/header.php';
                 <picture>
                     <source type="image/webp" media="(max-width: 480px)" srcset="/assets/images/hero/05-educational-equipment-800.webp">
                     <source type="image/webp" media="(max-width: 768px)" srcset="/assets/images/hero/05-educational-equipment-960.webp">
+                    <source type="image/webp" media="(max-width: 1440px) and (max-resolution: 1.25dppx)" srcset="/assets/images/hero/05-educational-equipment-1440.webp">
                     <source type="image/webp" srcset="/assets/images/hero/05-educational-equipment-full.webp">
                     <img
                   src="/assets/images/hero/05-educational-equipment.png"
@@ -156,6 +167,7 @@ require __DIR__ . '/includes/header.php';
                 <picture>
                     <source type="image/webp" media="(max-width: 480px)" srcset="/assets/images/hero/6-laboratory-furniture-800.webp">
                     <source type="image/webp" media="(max-width: 768px)" srcset="/assets/images/hero/6-laboratory-furniture-960.webp">
+                    <source type="image/webp" media="(max-width: 1440px) and (max-resolution: 1.25dppx)" srcset="/assets/images/hero/6-laboratory-furniture-1440.webp">
                     <source type="image/webp" srcset="/assets/images/hero/6-laboratory-furniture-full.webp">
                     <img
                     src="/assets/images/hero/6-laboratory-furniture.png"
