@@ -1,0 +1,96 @@
+---
+deployment:
+  tasks:
+    - |
+      set -eu
+      site="$HOME/labinstroglobal.com"
+      cd "$HOME/repositories/labinstro-global"
+      test -f "$site/includes/functions.php"
+      test -d "$site/assets/images/hero"
+      test ! -L "$site/index.php"
+      check_categories() {
+        test ! -L "$site/includes/views"
+        check_file() {
+          test -f "$site/$1"
+          test ! -L "$site/$1"
+          cmp -s "$1" "$site/$1" || echo "$2  $site/$1" | sha256sum -c -
+        }
+        check_file route.php 35b616f915bb5f76b2730c1949b533af1b6feb5efed0a60f6c280bda6d2e4856
+        check_file includes/views/category-page.php b7e1d39ca8695f7a244376ac290d8414eeb74d04c140b45a6aba600a02730f41
+      }
+      check_categories
+      check_homepage() {
+        test ! -L "$site/includes/header.php"
+        cmp -s includes/header.php "$site/includes/header.php" || echo "e28704ba7427f677d684cf912515a9c38b932b3ddbf862447388f309805a09e0  $site/includes/header.php" | sha256sum -c -
+        cmp -s index.php "$site/index.php" && return 0
+        echo "c2bb6e059e44cd56299fc371cc3a7643225bb404cd52c0b9cdd0daba291299e3  $site/index.php" | sha256sum -c --status && return 0
+        echo "7fb2083b82a94215bc873225ecaeb1c7bd20c064353f8a5117e1f69f54197271  $site/index.php" | sha256sum -c --status && return 0
+        echo "20e13545e95dda4fe4db7bd3ba643b4a994d0b6f6f9775aa0e514919703c88dd  $site/index.php" | sha256sum -c -
+      }
+      check_homepage
+      check_admin() {
+        test -d "$site/admin"
+        test ! -L "$site/admin"
+        if ! echo "c6bdae18cde9287fe5d36f9b6df166340c15a56ffdac5baf52af5ef56d2a82eb  $site/admin/login.php" | sha256sum -c --status; then
+          check_file admin/login.php 5585c810ee0d974dec666486435b5588ffa64e835e5933be49062c6252fb6767
+        fi
+        if ! echo "844941b256373ad2677826f9489cb2c46e43604c1d3f8e4432e375dc1534e0f0  $site/includes/auth.php" | sha256sum -c --status; then
+          check_file includes/auth.php ec85afcd8b9c810ecd952ded1fc2b6201591bf5e2e8c44814a4fbdc8dc3d7d6c
+        fi
+        test ! -L "$site/includes"
+        test ! -L "$site/admin/login.php"
+        test ! -L "$site/includes/auth.php"
+        for extra in includes/admin-security.php includes/admin-uploads.php admin/security.php; do
+          test ! -L "$site/$extra"
+          if test -e "$site/$extra"; then
+            cmp "$extra" "$site/$extra"
+          fi
+        done
+        test ! -L "$site/admin/category-images.php"
+        if test -e "$site/admin/category-images.php"; then
+          cmp admin/category-images.php "$site/admin/category-images.php"
+        fi
+        test ! -L "$site/admin/recovery.php"
+        if test -e "$site/admin/recovery.php"; then
+          cmp admin/recovery.php "$site/admin/recovery.php"
+        fi
+      }
+      check_admin
+      set -- assets/images/hero/*-1440.webp assets/images/hero/*-800.webp assets/images/hero/*-960.webp assets/images/hero/*-full.webp
+      test "$#" -eq 24
+      backup=$(mktemp -d "$HOME/labinstro-backup.XXXXXXXX")
+      cp "$site/index.php" "$backup/index.php"
+      cp "$site/includes/header.php" "$backup/header.php"
+      cp "$site/route.php" "$backup/route.php"
+      cp "$site/includes/views/category-page.php" "$backup/category-page.php"
+      install -m 644 route.php "$backup/new-route.php"
+      install -m 644 includes/views/category-page.php "$backup/new-category.php"
+      cp "$site/admin/login.php" "$backup/login.php"
+      cp "$site/includes/auth.php" "$backup/auth.php"
+      for file in admin/category-images.php includes/admin-security.php includes/admin-uploads.php admin/security.php admin/login.php admin/recovery.php includes/auth.php; do
+        install -m 644 "$file" "$backup/new-${file##*/}"
+      done
+      echo "Backup saved in $backup"
+      for image do
+        if test -e "$site/$image" || test -L "$site/$image"; then
+          cmp "$image" "$site/$image"
+        else
+          install -m 644 "$image" "$site/$image"
+        fi
+      done
+      install -m 644 index.php "$backup/new.php"
+      check_homepage
+      install -m 644 includes/header.php "$backup/new-header.php"
+      check_categories
+      mv -f "$backup/new-category.php" "$site/includes/views/category-page.php"
+      mv -f "$backup/new-route.php" "$site/route.php"
+      mv -f "$backup/new-header.php" "$site/includes/header.php"
+      mv -f "$backup/new.php" "$site/index.php"
+      check_admin
+      for extra in includes/admin-security.php includes/admin-uploads.php admin/security.php; do
+        mv -f "$backup/new-${extra##*/}" "$site/$extra"
+      done
+      mv -f "$backup/new-auth.php" "$site/includes/auth.php"
+      mv -f "$backup/new-recovery.php" "$site/admin/recovery.php"
+      mv -f "$backup/new-login.php" "$site/admin/login.php"
+      mv -f "$backup/new-category-images.php" "$site/admin/category-images.php"
