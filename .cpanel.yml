@@ -28,6 +28,17 @@ deployment:
         echo "20e13545e95dda4fe4db7bd3ba643b4a994d0b6f6f9775aa0e514919703c88dd  $site/index.php" | sha256sum -c -
       }
       check_homepage
+      check_admin() {
+        test -d "$site/admin"
+        test ! -L "$site/admin"
+        check_file admin/login.php 5585c810ee0d974dec666486435b5588ffa64e835e5933be49062c6252fb6767
+        check_file includes/auth.php ec85afcd8b9c810ecd952ded1fc2b6201591bf5e2e8c44814a4fbdc8dc3d7d6c
+        test ! -L "$site/admin/recovery.php"
+        if test -e "$site/admin/recovery.php"; then
+          cmp admin/recovery.php "$site/admin/recovery.php"
+        fi
+      }
+      check_admin
       set -- assets/images/hero/*-1440.webp assets/images/hero/*-800.webp assets/images/hero/*-960.webp assets/images/hero/*-full.webp
       test "$#" -eq 24
       backup=$(mktemp -d "$HOME/labinstro-backup.XXXXXXXX")
@@ -37,6 +48,11 @@ deployment:
       cp "$site/includes/views/category-page.php" "$backup/category-page.php"
       install -m 644 route.php "$backup/new-route.php"
       install -m 644 includes/views/category-page.php "$backup/new-category.php"
+      cp "$site/admin/login.php" "$backup/login.php"
+      cp "$site/includes/auth.php" "$backup/auth.php"
+      for file in admin/login.php admin/recovery.php includes/auth.php; do
+        install -m 644 "$file" "$backup/new-${file##*/}"
+      done
       echo "Backup saved in $backup"
       for image do
         if test -e "$site/$image" || test -L "$site/$image"; then
@@ -53,3 +69,7 @@ deployment:
       mv -f "$backup/new-route.php" "$site/route.php"
       mv -f "$backup/new-header.php" "$site/includes/header.php"
       mv -f "$backup/new.php" "$site/index.php"
+      check_admin
+      mv -f "$backup/new-auth.php" "$site/includes/auth.php"
+      mv -f "$backup/new-recovery.php" "$site/admin/recovery.php"
+      mv -f "$backup/new-login.php" "$site/admin/login.php"
