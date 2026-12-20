@@ -24,3 +24,17 @@ deployment:
         ln -T "$stage" "$target"
       fi
       cmp "$source_file" "$target"
+      menu=admin/layout-start.php
+      live="$site/$menu"
+      test -f "$live"
+      test ! -L "$live"
+      if ! cmp -s "$menu" "$live"; then
+        echo "583e57bbce9cbe08df19bb46ca8919bf5ac721662ae9a0afdd16fd38f6205a01  $live" | sha256sum -c -
+        backup=$(mktemp -d "$HOME/labinstro-menu.XXXXXXXX")
+        cp "$live" "$backup/layout-start.php"
+        echo "Menu backup saved in $backup"
+        install -m 644 "$menu" "$backup/new.php"
+        cmp "$live" "$backup/layout-start.php"
+        mv -f "$backup/new.php" "$live"
+      fi
+      cmp "$menu" "$live"
