@@ -31,8 +31,21 @@ deployment:
       check_admin() {
         test -d "$site/admin"
         test ! -L "$site/admin"
-        check_file admin/login.php 5585c810ee0d974dec666486435b5588ffa64e835e5933be49062c6252fb6767
-        check_file includes/auth.php ec85afcd8b9c810ecd952ded1fc2b6201591bf5e2e8c44814a4fbdc8dc3d7d6c
+        if ! echo "c6bdae18cde9287fe5d36f9b6df166340c15a56ffdac5baf52af5ef56d2a82eb  $site/admin/login.php" | sha256sum -c --status; then
+          check_file admin/login.php 5585c810ee0d974dec666486435b5588ffa64e835e5933be49062c6252fb6767
+        fi
+        if ! echo "844941b256373ad2677826f9489cb2c46e43604c1d3f8e4432e375dc1534e0f0  $site/includes/auth.php" | sha256sum -c --status; then
+          check_file includes/auth.php ec85afcd8b9c810ecd952ded1fc2b6201591bf5e2e8c44814a4fbdc8dc3d7d6c
+        fi
+        test ! -L "$site/includes"
+        test ! -L "$site/admin/login.php"
+        test ! -L "$site/includes/auth.php"
+        for extra in includes/admin-security.php includes/admin-uploads.php admin/security.php; do
+          test ! -L "$site/$extra"
+          if test -e "$site/$extra"; then
+            cmp "$extra" "$site/$extra"
+          fi
+        done
         test ! -L "$site/admin/recovery.php"
         if test -e "$site/admin/recovery.php"; then
           cmp admin/recovery.php "$site/admin/recovery.php"
@@ -50,7 +63,7 @@ deployment:
       install -m 644 includes/views/category-page.php "$backup/new-category.php"
       cp "$site/admin/login.php" "$backup/login.php"
       cp "$site/includes/auth.php" "$backup/auth.php"
-      for file in admin/login.php admin/recovery.php includes/auth.php; do
+      for file in includes/admin-security.php includes/admin-uploads.php admin/security.php admin/login.php admin/recovery.php includes/auth.php; do
         install -m 644 "$file" "$backup/new-${file##*/}"
       done
       echo "Backup saved in $backup"
@@ -70,6 +83,9 @@ deployment:
       mv -f "$backup/new-header.php" "$site/includes/header.php"
       mv -f "$backup/new.php" "$site/index.php"
       check_admin
+      for extra in includes/admin-security.php includes/admin-uploads.php admin/security.php; do
+        mv -f "$backup/new-${extra##*/}" "$site/$extra"
+      done
       mv -f "$backup/new-auth.php" "$site/includes/auth.php"
       mv -f "$backup/new-recovery.php" "$site/admin/recovery.php"
       mv -f "$backup/new-login.php" "$site/admin/login.php"

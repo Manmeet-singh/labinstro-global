@@ -18,13 +18,17 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
 
+require_once __DIR__.'/admin-security.php';
+if ($_FILES) require_once __DIR__.'/admin-uploads.php';
+
 function admin_logged_in(): bool
 {
     if (empty($_SESSION['admin_id'])) {
         return false;
     }
-    $account = db_one('SELECT password_hash FROM admins WHERE id = ? AND is_active = 1', [$_SESSION['admin_id']]);
-    if (!$account || !hash_equals(hash('sha256', $account['password_hash']), $_SESSION['login_version'] ?? '')) {
+    security_tables();
+    $account = db_one('SELECT id,password_hash FROM admins WHERE id = ? AND is_active = 1', [$_SESSION['admin_id']]);
+    if (!$account || !hash_equals(login_version($account), $_SESSION['login_version'] ?? '')) {
         $_SESSION = [];
         session_regenerate_id(true);
         return false;
@@ -58,16 +62,17 @@ function current_admin(): ?array
 
 function admin_login(string $username, string $password): bool
 {
-    $admin = db_one('SELECT * FROM admins WHERE (username = ? OR email = ?) AND is_active = 1', [$username, $username]);
-    if (!$admin || !password_verify($password, $admin['password_hash'])) {
+    return security_attempt(function() use ($username,$password) {
+        $admin = db_one('SELECT * FROM admins WHERE (username=? OR email=?) AND is_active=1',[$username,$username]);
+        if (!$admin || !password_verify($password,$admin['password_hash'])) return security_failure($admin);
+        $id = (int)$admin['id'];
+        $version = login_version($admin);
+        if (factor_version($id) === '') return complete_login($admin,$version);
+        session_regenerate_id(true);
+        $_SESSION['pending'] = ['account'=>$id,'version'=>$version,'until'=>time()+600,'tries'=>0];
+        send_factor($admin,'sign in');
         return false;
-    }
-    session_regenerate_id(true);
-    $_SESSION['login_version'] = hash('sha256', $admin['password_hash']);
-    $_SESSION['admin_id'] = (int)$admin['id'];
-    $_SESSION['last_activity'] = time();
-    db_exec('UPDATE admins SET last_login_at = NOW(), last_login_ip = ? WHERE id = ?', [client_ip(), (int)$admin['id']]);
-    return true;
+    });
 }
 
 function admin_logout(): void
