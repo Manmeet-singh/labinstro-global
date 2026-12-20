@@ -46,6 +46,10 @@ deployment:
             cmp "$extra" "$site/$extra"
           fi
         done
+        test ! -L "$site/admin/category-images.php"
+        if test -e "$site/admin/category-images.php"; then
+          cmp admin/category-images.php "$site/admin/category-images.php"
+        fi
         test ! -L "$site/admin/recovery.php"
         if test -e "$site/admin/recovery.php"; then
           cmp admin/recovery.php "$site/admin/recovery.php"
@@ -63,7 +67,7 @@ deployment:
       install -m 644 includes/views/category-page.php "$backup/new-category.php"
       cp "$site/admin/login.php" "$backup/login.php"
       cp "$site/includes/auth.php" "$backup/auth.php"
-      for file in includes/admin-security.php includes/admin-uploads.php admin/security.php admin/login.php admin/recovery.php includes/auth.php; do
+      for file in admin/category-images.php includes/admin-security.php includes/admin-uploads.php admin/security.php admin/login.php admin/recovery.php includes/auth.php; do
         install -m 644 "$file" "$backup/new-${file##*/}"
       done
       echo "Backup saved in $backup"
@@ -89,3 +93,4 @@ deployment:
       mv -f "$backup/new-auth.php" "$site/includes/auth.php"
       mv -f "$backup/new-recovery.php" "$site/admin/recovery.php"
       mv -f "$backup/new-login.php" "$site/admin/login.php"
+      mv -f "$backup/new-category-images.php" "$site/admin/category-images.php"
