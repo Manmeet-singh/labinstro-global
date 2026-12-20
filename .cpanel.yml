@@ -1,0 +1,29 @@
+---
+deployment:
+  tasks:
+    - |
+      set -eu
+      site="$HOME/labinstroglobal.com"
+      cd "$HOME/repositories/labinstro-global"
+      test -f "$site/includes/functions.php"
+      test -d "$site/assets/images/hero"
+      test ! -L "$site/index.php"
+      check_homepage() {
+        cmp -s index.php "$site/index.php" || echo "8fa649d129a9fda589e95722d4021905731ebe8e933e339a74916af5b2cadff2  $site/index.php" | sha256sum -c -
+      }
+      check_homepage
+      set -- assets/images/hero/*-960.webp assets/images/hero/*-full.webp
+      test "$#" -eq 12
+      backup=$(mktemp -d "$HOME/labinstro-backup.XXXXXXXX")
+      cp "$site/index.php" "$backup/index.php"
+      echo "Backup saved in $backup"
+      for image do
+        if test -e "$site/$image" || test -L "$site/$image"; then
+          cmp "$image" "$site/$image"
+        else
+          install -m 644 "$image" "$site/$image"
+        fi
+      done
+      install -m 644 index.php "$backup/new.php"
+      check_homepage
+      mv -f "$backup/new.php" "$site/index.php"
