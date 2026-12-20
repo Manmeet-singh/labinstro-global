@@ -8,6 +8,17 @@ deployment:
       test -f "$site/includes/functions.php"
       test -d "$site/assets/images/hero"
       test ! -L "$site/index.php"
+      check_categories() {
+        test ! -L "$site/includes/views"
+        check_file() {
+          test -f "$site/$1"
+          test ! -L "$site/$1"
+          cmp -s "$1" "$site/$1" || echo "$2  $site/$1" | sha256sum -c -
+        }
+        check_file route.php 35b616f915bb5f76b2730c1949b533af1b6feb5efed0a60f6c280bda6d2e4856
+        check_file includes/views/category-page.php b7e1d39ca8695f7a244376ac290d8414eeb74d04c140b45a6aba600a02730f41
+      }
+      check_categories
       check_homepage() {
         test ! -L "$site/includes/header.php"
         cmp -s includes/header.php "$site/includes/header.php" || echo "e28704ba7427f677d684cf912515a9c38b932b3ddbf862447388f309805a09e0  $site/includes/header.php" | sha256sum -c -
@@ -22,6 +33,10 @@ deployment:
       backup=$(mktemp -d "$HOME/labinstro-backup.XXXXXXXX")
       cp "$site/index.php" "$backup/index.php"
       cp "$site/includes/header.php" "$backup/header.php"
+      cp "$site/route.php" "$backup/route.php"
+      cp "$site/includes/views/category-page.php" "$backup/category-page.php"
+      install -m 644 route.php "$backup/new-route.php"
+      install -m 644 includes/views/category-page.php "$backup/new-category.php"
       echo "Backup saved in $backup"
       for image do
         if test -e "$site/$image" || test -L "$site/$image"; then
@@ -33,5 +48,8 @@ deployment:
       install -m 644 index.php "$backup/new.php"
       check_homepage
       install -m 644 includes/header.php "$backup/new-header.php"
+      check_categories
+      mv -f "$backup/new-category.php" "$site/includes/views/category-page.php"
+      mv -f "$backup/new-route.php" "$site/route.php"
       mv -f "$backup/new-header.php" "$site/includes/header.php"
       mv -f "$backup/new.php" "$site/index.php"
