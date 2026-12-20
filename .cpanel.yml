@@ -9,11 +9,11 @@ deployment:
       test -d "$site/assets/images/hero"
       test ! -L "$site/index.php"
       check_homepage() {
-        cmp -s index.php "$site/index.php" || echo "8fa649d129a9fda589e95722d4021905731ebe8e933e339a74916af5b2cadff2  $site/index.php" | sha256sum -c -
+        cmp -s index.php "$site/index.php" || echo "20e13545e95dda4fe4db7bd3ba643b4a994d0b6f6f9775aa0e514919703c88dd  $site/index.php" | sha256sum -c -
       }
       check_homepage
-      set -- assets/images/hero/*-960.webp assets/images/hero/*-full.webp
-      test "$#" -eq 12
+      set -- assets/images/hero/*-800.webp assets/images/hero/*-960.webp assets/images/hero/*-full.webp
+      test "$#" -eq 18
       backup=$(mktemp -d "$HOME/labinstro-backup.XXXXXXXX")
       cp "$site/index.php" "$backup/index.php"
       echo "Backup saved in $backup"

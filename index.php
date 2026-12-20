@@ -39,6 +39,7 @@ require __DIR__ . '/includes/header.php';
             <a href="<?= SITE_URL ?>/products.php">
 
                 <picture>
+                    <source type="image/webp" media="(max-width: 480px)" srcset="/assets/images/hero/1-scientific-equipment-800.webp">
                     <source type="image/webp" media="(max-width: 768px)" srcset="/assets/images/hero/1-scientific-equipment-960.webp">
                     <source type="image/webp" srcset="/assets/images/hero/1-scientific-equipment-full.webp">
                     <img
@@ -61,6 +62,7 @@ require __DIR__ . '/includes/header.php';
             <a href="<?= SITE_URL ?>/products.php">
 
                 <picture>
+                    <source type="image/webp" media="(max-width: 480px)" srcset="/assets/images/hero/2-hospital-medical-800.webp">
                     <source type="image/webp" media="(max-width: 768px)" srcset="/assets/images/hero/2-hospital-medical-960.webp">
                     <source type="image/webp" srcset="/assets/images/hero/2-hospital-medical-full.webp">
                     <img
@@ -83,6 +85,7 @@ require __DIR__ . '/includes/header.php';
             <a href="<?= SITE_URL ?>/products.php">
 
                 <picture>
+                    <source type="image/webp" media="(max-width: 480px)" srcset="/assets/images/hero/3-laboratory-glassware-800.webp">
                     <source type="image/webp" media="(max-width: 768px)" srcset="/assets/images/hero/3-laboratory-glassware-960.webp">
                     <source type="image/webp" srcset="/assets/images/hero/3-laboratory-glassware-full.webp">
                     <img
@@ -105,6 +108,7 @@ require __DIR__ . '/includes/header.php';
             <a href="<?= SITE_URL ?>/products.php">
 
                 <picture>
+                    <source type="image/webp" media="(max-width: 480px)" srcset="/assets/images/hero/4-testing-equipment-800.webp">
                     <source type="image/webp" media="(max-width: 768px)" srcset="/assets/images/hero/4-testing-equipment-960.webp">
                     <source type="image/webp" srcset="/assets/images/hero/4-testing-equipment-full.webp">
                     <img
@@ -127,6 +131,7 @@ require __DIR__ . '/includes/header.php';
             <a href="<?= SITE_URL ?>/products.php">
 
                 <picture>
+                    <source type="image/webp" media="(max-width: 480px)" srcset="/assets/images/hero/05-educational-equipment-800.webp">
                     <source type="image/webp" media="(max-width: 768px)" srcset="/assets/images/hero/05-educational-equipment-960.webp">
                     <source type="image/webp" srcset="/assets/images/hero/05-educational-equipment-full.webp">
                     <img
@@ -149,6 +154,7 @@ require __DIR__ . '/includes/header.php';
             <a href="<?= SITE_URL ?>/products.php">
 
                 <picture>
+                    <source type="image/webp" media="(max-width: 480px)" srcset="/assets/images/hero/6-laboratory-furniture-800.webp">
                     <source type="image/webp" media="(max-width: 768px)" srcset="/assets/images/hero/6-laboratory-furniture-960.webp">
                     <source type="image/webp" srcset="/assets/images/hero/6-laboratory-furniture-full.webp">
                     <img
@@ -394,47 +400,44 @@ require __DIR__ . '/includes/header.php';
 }
 
 
-.home-banner-dot {
-
-    width: 10px;
-    height: 10px;
-
+/* Keep the visible dots small while providing separate touch targets. */
+.home-banner-slider .home-banner-dots {
+    gap: 0;
+    padding: 0 4px;
+    background: rgba(3, 42, 75, .85);
+}
+.home-banner-dots .home-banner-dot {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
     padding: 0;
-    margin: 0;
-
     border: 0;
-
-    border-radius: 50%;
-
-    background: rgba(255,255,255,0.60);
-
+    background: transparent;
     cursor: pointer;
-
-    transition:
-        width 0.25s ease,
-        background 0.25s ease,
-        border-radius 0.25s ease;
 }
-
-
-.home-banner-dot:hover {
-    background: #ffffff;
+.home-banner-dot::before {
+    content: "";
+    background: #d6e6f5;
+    border-radius: 8px;
+    width: 8px;
+    height: 8px;
 }
-
-
-.home-banner-dot.active {
-
-    width: 28px;
-
-    border-radius: 20px;
-
-    background: #ffffff;
+.home-banner-dot.active::before {
+    background: white;
+    width: 19px;
 }
-
-
-/* =========================================================
-   TABLET
-========================================================= */
+.home-banner-dot:focus-visible {
+    outline: 2px solid white;
+}
+.home-banner-slide:first-child,
+.home-banner-slider .home-banner-slide.active:first-child {
+    animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+    .home-banner-slider .home-banner-slide.active { animation: none; }
+}
+.btn.btn-accent, .rfq-count span { background: #a3491b; color: white; }
 
 @media (max-width: 991px) {
 
@@ -501,29 +504,8 @@ require __DIR__ . '/includes/header.php';
     }
 
 
-    .home-banner-dots {
-
-        bottom: 7px;
-
-        gap: 5px;
-
-        padding: 5px 8px;
-
-    }
-
-
-    .home-banner-dot {
-
-        width: 7px;
-        height: 7px;
-
-    }
-
-
-    .home-banner-dot.active {
-        width: 19px;
-    }
-
+    .home-banner-slider .home-banner-dots { position: relative; left: auto; bottom: auto; transform: none; width: fit-content; margin: 5px auto; }
+    .home-banner-slider .home-banner-arrow { top: calc(50% - 18px); }
 }
 
 </style>
