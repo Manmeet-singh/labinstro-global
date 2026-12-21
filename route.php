@@ -63,4 +63,6 @@ if (count($parts) === 2 || count($parts) === 3) {
     }
 }
 
+require_once __DIR__ . "/includes/legacy-catalogue.php";
+redirect_legacy_catalogue($route);
 render_404();

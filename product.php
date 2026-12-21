@@ -27,6 +27,8 @@ $p = db_one(
 );
 
 if (!$p) {
+    require_once __DIR__ . "/includes/legacy-catalogue.php";
+    redirect_legacy_catalogue("product/".$requestedSlug);
     render_404();
 }
 
