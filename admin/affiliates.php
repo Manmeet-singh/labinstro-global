@@ -7,9 +7,9 @@ if (!$actor || !in_array($actor['role'],['admin','superadmin'],true)) {
     http_response_code(403);
     exit('Administrator access required.');
 }
-require_once dirname(__DIR__).'/includes/partners.php';
+require_once dirname(__DIR__).'/includes/partner-account.php';
 header('Cache-Control: no-store');
-partner_schema();
+partner_setup();
 if ($_SERVER['REQUEST_METHOD']==='POST') {
     require_csrf();
     $id=(int)post('id');
@@ -20,10 +20,20 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
     $message='Review the fields and current status.';
     try {
         db()->beginTransaction();
-        if ($action==='member') {
+        if ($action==='limits') {
+            foreach (['INR','USD'] as $currency) {
+                $value=post($currency);
+                if (!preg_match('/^[0-9]{1,12}(?:[.][0-9]{1,2})?$/D',$value)) throw new InvalidArgumentException();
+                $changed+=db_exec('UPDATE partner_minimum SET amount=? WHERE currency=?',[$value,$currency]);
+            }
+            $id=0;
+        } elseif ($action==='member') {
+            $before=db_one('SELECT m.email,m.status,i.verified FROM partner_members m LEFT JOIN partner_identity i ON i.member_id=m.id WHERE m.id=? FOR UPDATE',[$id]);
             $status=post('status');
             $rate=post('rate');
-            if (in_array($status,['pending','active','suspended','rejected'],true) &&
+            if ($status==='active' && empty($before['verified'])) {
+                $message='Email verification required before approval.';
+            } elseif (in_array($status,['pending','active','suspended','rejected'],true) &&
                 preg_match('/^[0-9]{1,2}(?:[.][0-9]{1,2})?$/D',$rate) && (float)$rate>=3 && (float)$rate<=5) {
                 $changed=db_exec('UPDATE partner_members SET status=?,rate=? WHERE id=?',[$status,$rate,$id]);
                 $event="member $status $rate%";
@@ -50,6 +60,9 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
             $message='Saved. No funds were transferred by this website.';
         }
         db()->commit();
+        if ($changed && $action==='member' && $status==='active' && $before['status']!=='active') {
+            partner_mail($id,$before['email'],'Application approved',"Your application has been approved. Your rate for new referrals is $rate%. Sign in at ".SITE_URL.'/affiliate.php');
+        }
     } catch (Throwable $ex) {
         if (db()->inTransaction()) db()->rollBack();
         $changed=0;
@@ -71,9 +84,9 @@ $countries=db_all('SELECT DISTINCT country FROM partner_members ORDER BY country
 $counts=db_all("SELECT l.state,COUNT(*) n FROM partner_leads l JOIN partner_members m ON m.id=l.member_id WHERE 1 $filter GROUP BY l.state",$args);
 $totals=array_column($counts,'n','state');
 if ($view==='members') {
-    $rows=db_all("SELECT m.id,m.name,m.email,m.country,m.status,m.code,m.clicks,m.rate,m.created,
+    $rows=db_all("SELECT m.id,m.name,m.email,m.country,m.status,m.code,m.clicks,m.rate,m.created,i.verified,i.mail_state,i.mail_time,
         (SELECT COUNT(*) FROM partner_leads l WHERE l.member_id=m.id) leads
-        FROM partner_members m WHERE 1 $filter ORDER BY (m.status='pending') DESC,m.id DESC LIMIT 31 OFFSET $offset",$args);
+        FROM partner_members m LEFT JOIN partner_identity i ON i.member_id=m.id WHERE 1 $filter ORDER BY (m.status='pending') DESC,m.id DESC LIMIT 31 OFFSET $offset",$args);
 } else {
     $rows=db_all("SELECT l.*,m.email,m.country,m.name,m.status,
         IF(l.origin='RFQ',r.email,c.email) buyer, r.rfq_number,c.subject
@@ -95,6 +108,12 @@ require __DIR__.'/layout-start.php';
 </style>
 <section class="aff">
 <p><a href="../affiliate.php" target="_blank" rel="noopener">Open partner portal ↗</a> · Verify identity and payout details separately. All transfers are manual.</p>
+<details><summary>Minimum payout by currency</summary>
+<form method="post"><?= csrf_field() ?>
+<?php foreach (db_all('SELECT * FROM partner_minimum ORDER BY currency') as $limit): ?>
+<label><?= e($limit['currency']) ?><input required name="<?= e($limit['currency']) ?>" type="number" min="0" step="0.01" value="<?= e($limit['amount']) ?>"></label>
+<?php endforeach; ?><button class="btn" name="action" value="limits">Save minimums</button></form>
+<p>Zero disables the threshold. Requests include all earned commissions in one currency.</p></details>
 <details><summary>Recent admin activity · last 50 changes across all countries</summary>
 <?php foreach ($history as $event): ?>
 <p><?= e($event['created']) ?> · <?= e($event['username']??'Former administrator') ?> ·
@@ -114,6 +133,7 @@ require __DIR__.'/layout-start.php';
 <strong><?= e($record['name']) ?> · <?= e($record['country']) ?></strong>
 <p><?= e($record['email']) ?> · <?= e($record['status']) ?> · <?= e($record['created']) ?></p>
 <?php if ($view==='members'): ?>
+<p><?= $record['verified']?'Email verified':'Email unverified' ?> · <?= e($record['mail_state']??'No mail submitted') ?> <?= e($record['mail_time']) ?></p>
 <p>Partner #<?= (int)$record['id'] ?> · <?= e($record['code']) ?> · <?= (int)$record['clicks'] ?> clicks · <?= (int)$record['leads'] ?> enquiries</p>
 <form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$record['id'] ?>">
 <label>Approval<select name="status"><?php foreach (['pending','active','suspended','rejected'] as $st): ?>

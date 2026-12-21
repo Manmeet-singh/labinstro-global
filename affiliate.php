@@ -1,12 +1,13 @@
 <?php
 declare(strict_types=1);
-require_once __DIR__.'/includes/partners.php';
+require_once __DIR__.'/includes/partner-account.php';
 require_once __DIR__.'/includes/seo-functions.php';
 start_web_session();
 header('Cache-Control: private, no-store');
-partner_schema();
+partner_setup();
 $home=SITE_URL.'/affiliate.php';
-$member=db_one('SELECT id,name,status,email,code,rate,clicks FROM partner_members WHERE id=?',[(int)($_SESSION['partner_id']??0)]);
+$member=partner_current();
+$limits=array_column(db_all('SELECT * FROM partner_minimum'),'amount','currency');
 if ($_SERVER['REQUEST_METHOD']==='POST') {
     require_csrf();
     $action=post('action');
@@ -38,6 +39,15 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
         unset($_SESSION['partner_id'],$_SESSION['partner_offer']);
         session_regenerate_id(true);
         redirect($home);
+    } elseif (!$member && in_array($action,['reset','verify'],true)) {
+        if (partner_limit('access',10) && filter_var($email,FILTER_VALIDATE_EMAIL)) {
+            $account=db_one('SELECT m.id,m.email,i.verified FROM partner_members m LEFT JOIN partner_identity i ON i.member_id=m.id WHERE m.email=?',[$email]);
+            if ($account && ($action==='reset' || !$account['verified'])) {
+                partner_link((int)$account['id'],$account['email'],$action);
+            }
+        }
+        $ok=true;
+        $msg='If eligible, check your email and spam folder for a link valid for 30 minutes.';
     } elseif (!$member && $action==='register') {
         $name=post('name');
         $country=post('country');
@@ -51,31 +61,34 @@ if ($_SERVER['REQUEST_METHOD']==='POST') {
             try {
                 db_exec('INSERT INTO partner_members(name,country,email,password_hash,code) VALUES(?,?,?,?,?)',
                     [$name,$country,$email,password_hash($pw,PASSWORD_DEFAULT),strtoupper(bin2hex(random_bytes(8)))]);
+                partner_link((int)db_insert_id(),$email,'verify');
             } catch (PDOException $ex) {
                 if (($ex->errorInfo[1]??0)!=1062) throw $ex;
             }
             $ok=true;
-            $msg='New applications await manual approval. Sign in to check your status.';
+            $msg='Check your email to verify a new application. Manual approval follows verification.';
         }
     } elseif (!$member && $action==='login') {
         $msg='Invalid email or password.';
         if (!partner_limit('login',15)) {
             $msg='Please wait 15 minutes before trying again.';
         } else {
-            $user=db_one('SELECT id,password_hash FROM partner_members WHERE email=?',[$email]);
+            $user=db_one('SELECT m.id,m.password_hash,i.verified,i.version FROM partner_members m LEFT JOIN partner_identity i ON i.member_id=m.id WHERE m.email=?',[$email]);
             if ($user && password_verify($pw,$user['password_hash'])) {
+                if (!$user['verified']) {
+                    flash_set('error','Verify your email before signing in. Use Resend verification below.');
+                    redirect($home);
+                }
                 session_regenerate_id(true);
+                $_SESSION['partner_version']=$user['version'];
                 $_SESSION['partner_id']=$user['id'];
                 unset($_SESSION['partner_offer']);
                 redirect($home);
             }
         }
     } elseif ($member && $member['status']==='active' && $action==='withdraw') {
-        $ok=db_exec("UPDATE partner_leads l JOIN partner_members m ON m.id=l.member_id
-            SET l.state='requested',l.requested=UTC_TIMESTAMP()
-            WHERE l.id=? AND l.member_id=? AND l.state='earned' AND m.status='active'",
-            [(int)post('id'),$member['id']])===1;
-        $msg=$ok?'Payout requested. Our team will verify payment details separately.':'This commission is unavailable.';
+        $ok=partner_request((int)$member['id'],post('currency'));
+        $msg=$ok?'Payout requested. Our team will verify payment details separately.':'No eligible balance or payout minimum not reached.';
     }
     flash_set($ok?'success':'error',$msg);
     redirect($home);
@@ -111,14 +124,18 @@ require __DIR__.'/includes/header.php';
 <label>Country <input name="country" required maxlength="80" autocomplete="country-name"></label>
 <label>Business email <input type="email" name="email" required maxlength="190" autocomplete="email"></label>
 <label>Create a password (12–72 bytes) <input type="password" name="password" required minlength="12" maxlength="72" autocomplete="new-password"></label>
-<label><input type="checkbox" name="agree" required value="1"> I agree to the <a href="#terms">programme terms</a>.</label>
+<label><input type="checkbox" name="agree" required value="1"> I agree to the <a href="affiliate-terms.php">programme terms</a>.</label>
 <button class="btn btn-primary">Submit application</button></form></article>
 <article id="signin"><h2>Partner sign in</h2>
 <form method="post" action="<?= e($home) ?>"><?= csrf_field() ?>
 <input type="hidden" name="action" value="login">
 <label>Email <input type="email" required name="email" autocomplete="username"></label>
 <label>Password <input type="password" required name="password" autocomplete="current-password"></label>
-<button class="btn btn-primary">Sign in</button></form></article>
+<button class="btn btn-primary">Sign in</button></form>
+<details style="margin-top:18px"><summary>Forgot password or need email verification?</summary>
+<form method="post"><?= csrf_field() ?><label>Registered email<input type="email" name="email" required></label>
+<button class="btn btn-primary" name="action" value="reset">Reset password</button>
+<button class="btn btn-outline" name="action" value="verify">Resend verification</button></form></details></article>
 </div>
 <?php else: ?>
 <article><form method="post" style="float:right"><?= csrf_field() ?><button class="btn" name="action" value="logout">Sign out</button></form>
@@ -135,9 +152,15 @@ $offset=min(1000000,max(0,(int)get('offset')));
 $leads=db_all("SELECT * FROM partner_leads WHERE member_id=? ORDER BY id DESC LIMIT 51 OFFSET $offset",[$member['id']]);
 $totals=db_all("SELECT state,currency,COUNT(*) n,SUM(commission) commission FROM partner_leads WHERE member_id=? GROUP BY state,currency",[$member['id']]);
 ?>
+<?php require __DIR__.'/includes/partner-tools.php'; ?>
 <div class="panels">
 <?php foreach ($totals as $t): ?><article><strong><?= e(ucfirst($t['state'])) ?> · <?= (int)$t['n'] ?></strong>
-<?php if ($t['currency']): ?><h2><?= e(partner_money($t)) ?></h2><?php endif; ?></article><?php endforeach; ?>
+<?php if ($t['currency']): ?><h2><?= e(partner_money($t)) ?></h2><?php endif; ?>
+<?php if ($member['status']==='active' && $t['state']==='earned'): ?>
+<form method="post"><?= csrf_field() ?><input type="hidden" name="currency" value="<?= e($t['currency']) ?>">
+<p>Minimum <?= e($t['currency'].' '.$limits[$t['currency']]) ?></p>
+<button class="btn btn-primary" name="action" value="withdraw" <?= $t['commission']<$limits[$t['currency']]?'disabled':'' ?>>Request full balance</button></form>
+<?php endif; ?></article><?php endforeach; ?>
 </div>
 <article><h2>Enquiries and commissions</h2>
 <?php if (!$leads): ?>No referrals recorded yet.<?php else: ?>
@@ -145,9 +168,8 @@ $totals=db_all("SELECT state,currency,COUNT(*) n,SUM(commission) commission FROM
 <?php foreach (array_slice($leads,0,50) as $l): ?>
 <tr><td><?= e($l['origin']) ?> #<?= (int)$l['id'] ?></td><td><?= e(substr($l['created'],0,10)) ?></td>
 <td><?= e($l['state']) ?></td><td><?= e($l['rate']) ?>%</td><td><?= $l['currency']?e(partner_money($l)):'—' ?></td>
-<td><?php if ($member['status']==='active' && $l['state']==='earned'): ?>
-<form method="post"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int)$l['id'] ?>">
-<button class="btn btn-primary" name="action" value="withdraw">Request payout</button></form>
+<td><?php if ($l['state']==='paid'): ?>
+<a href="affiliate-invoice.php?id=<?= (int)$l['id'] ?>">Print invoice</a>
 <?php else: ?><?= e($l['paid']??$l['requested']??'—') ?><?php endif; ?></td></tr>
 <?php endforeach; ?></table>
 <?php endif; ?>
@@ -155,10 +177,10 @@ $totals=db_all("SELECT state,currency,COUNT(*) n,SUM(commission) commission FROM
 <?php if (count($leads)>50): ?><a href="?offset=<?= $offset+50 ?>">Next</a><?php endif; ?>
 </article>
 <?php endif; ?>
-<article id="terms"><h2>Programme terms</h2>
+<article id="terms"><h2>Programme terms</h2><a href="affiliate-terms.php">Read full terms and payout limits</a>
 <p>Share your link with permission and disclose that you may earn commission. No spam, false claims, self-referrals or duplicate orders. Clicks alone do not earn commission.</p>
 <p>With the visitor’s consent, the first eligible referral is remembered in that browser for 90 days. Clearing the cookie ends tracking. Only contact forms and quote requests on this site qualify. We review enquiries and may reject invalid referrals.</p>
-<p>The rate at enquiry time applies to the eligible order amount once payment is confirmed. Request each earned commission in the dashboard. Our team verifies and processes INR or USD payouts manually. Never send passwords or banking credentials through this page.</p>
+<p>The rate at enquiry time applies to the eligible order amount once payment is confirmed. Request your full eligible balance separately for each currency. Our team verifies and processes INR or USD payouts manually. Never send passwords or banking credentials through this page.</p>
 <?php if (isset($_COOKIE['lab_partner'])): ?><form method="post"><?= csrf_field() ?><button class="btn" name="action" value="forget">Remove referral cookie</button></form><?php endif; ?>
 </article></section>
 <?php require __DIR__.'/includes/footer.php'; ?>

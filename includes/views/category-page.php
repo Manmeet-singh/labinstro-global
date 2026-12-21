@@ -191,6 +191,14 @@ if ($subcategory) {
    SEO
 ========================================= */
 
+if ($pageNum > $pg['pages']) {
+    render_404();
+}
+if ($pageNum > 1) {
+    $canonical = $base . '?page=' . $pageNum;
+    $title .= ' | Page ' . $pageNum;
+}
+
 $meta = seo_meta([
     'title'       => $title,
     'description' => $desc,

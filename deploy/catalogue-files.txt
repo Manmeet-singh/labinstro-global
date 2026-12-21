@@ -1,3 +1,10 @@
+includes/partner-account.php new
+includes/partner-tools.php new
+admin/index-baseline.php new
+admin/index-review.php new
+affiliate-terms.php new
+affiliate-invoice.php new
+affiliate-access.php new
 includes/partners.php new
 affiliate.php new
 admin/affiliates.php new

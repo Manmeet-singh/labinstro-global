@@ -106,6 +106,9 @@ require __DIR__.'/layout-start.php';
 <div class="audit">
 <section id="seo">
 <h2>SEO Manager</h2>
+<p><a href="index-review.php">Indexing monitor and product variant review</a></p>
+<p id="bing-result" data-bing="<?= e(trim(setting('bing_verification',''))) ?>">Checking Bing verification tag…</p>
+<p><a href="https://www.bing.com/webmasters/" rel="noopener" target="_blank">Bing Webmaster Tools</a> · Import the verified Search Console property or save your Bing token in <a href="analytics.php">Analytics</a>. Check <a href="https://analytics.google.com/" target="_blank" rel="noopener">GA4 Realtime</a> to confirm events.</p>
 <p>Missing titles, descriptions and image labels use product data on the public page. Custom fields take priority. Review repeated text before making changes.</p>
 <h3>Google Search Console</h3>
 <p id="ownership" data-token="<?= e(trim(setting('gsc_verification',''))) ?>">Checking verification tag…</p>
@@ -186,6 +189,7 @@ require __DIR__.'/layout-start.php';
       if (!response.ok) throw Error('HTTP '+response.status);
       result.textContent = verify(await response.text(),result.dataset);
     } catch (err) {
+      if(id==='ga-result')document.querySelector('#bing-result').textContent='Bing homepage check failed';
       if(id==='ga-result')document.querySelector('#ownership').textContent='Homepage check failed';
       result.textContent = 'Check failed · '+err.message;
     }
@@ -220,6 +224,9 @@ require __DIR__.'/layout-start.php';
     return 'Passed · '+seen.size+' unique URLs';
   });
   check('ga-result','../',(text,{ga,gtm}) => {
+    const bing=document.querySelector('#bing-result');
+    const key=bing.dataset.bing;
+    bing.textContent=!key?'Bing meta token empty. Check imported or DNS verification in Bing.':text.includes('<meta name="msvalidate.01" content="'+key+'"')?'Bing verification tag found. Confirm ownership in Bing.':'Bing tag missing from homepage.';
     const gsc=document.querySelector('#ownership');
     const token=gsc.dataset.token;
     gsc.textContent=!token?'No verification token saved.':text.includes('<meta name="google-site-verification" content="'+token+'"')?'Verification tag detected on homepage.':'Saved token missing from homepage.';
