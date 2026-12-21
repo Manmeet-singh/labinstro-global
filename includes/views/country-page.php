@@ -1,0 +1,88 @@
+<?php
+declare(strict_types=1);
+/** @var array $country */
+$region = $country['region_id'] ? db_one('SELECT * FROM regions WHERE id=?', [(int)$country['region_id']]) : null;
+$faqs = parse_faqs($country['faqs'] ?? '');
+$featCats = [];
+if (!empty($country['featured_category_ids'])) {
+    $ids = array_filter(array_map('intval', explode(',', $country['featured_category_ids'])));
+    if ($ids) {
+        $in = implode(',', $ids);
+        $featCats = db_all("SELECT * FROM categories WHERE id IN ($in) AND is_active=1");
+    }
+}
+if (!$featCats) {
+    $featCats = db_all('SELECT * FROM categories WHERE is_active=1 ORDER BY sort_order LIMIT 6');
+}
+$featProds = featured_products(4);
+$ccPages = db_all('SELECT ccp.*, c.name category_name FROM country_category_pages ccp JOIN categories c ON c.id=ccp.category_id WHERE ccp.country_id=? AND ccp.is_active=1', [(int)$country['id']]);
+$topic = 'Scientific and laboratory equipment';
+$heading = $topic.' in '.$country['name'];
+$title = trim((string)$country['seo_title']) ?: ($heading.' | LABINSTRO GLOBAL');
+$description = trim((string)$country['meta_description']) ?: excerpt($country['intro_content'], 160);
+$meta = seo_meta([
+    'title' => $title,
+    'description' => $description ?: $heading.'. Browse products and request export pricing and shipping details for '.$country['name'].'.',
+    'canonical' => $country['canonical_url'] ?: (SITE_URL . '/' . $country['slug'] . '/'),
+    'robots' => $country['robots'],
+    'og_image' => $country['featured_image'] ?? '',
+]);
+$extraHead = faq_schema($faqs);
+$crumbs = [
+    ['name' => 'Home', 'url' => SITE_URL . '/'],
+    ['name' => 'Worldwide', 'url' => SITE_URL . '/worldwide.php'],
+    ['name' => $country['name']],
+];
+require ROOT_PATH . '/includes/header.php';
+?>
+<section class="country-hero">
+  <div class="container">
+    <p class="product-card__code"><?= e($country['country_code']) ?> · <?= e($country['currency_preference']) ?> · <?= e($country['target_language']) ?></p>
+    <h1><?= e($country['h1'] ?: ('Scientific Equipment Supplier in ' . $country['name'])) ?></h1>
+    <p><?= e($country['intro_content']) ?></p>
+    <div class="hero-actions">
+      <a class="btn btn-primary" href="<?= SITE_URL ?>/request-quote.php">Request a Quote</a>
+      <a class="btn btn-outline" href="<?= SITE_URL ?>/distributor.php">Become a Distributor</a>
+      <a class="btn btn-ghost" href="<?= SITE_URL ?>/contact.php">Contact</a>
+    </div>
+  </div>
+</section>
+<section class="section">
+  <div class="container prose">
+    <?= $country['full_content'] ?>
+    <?php if ($ccPages): ?>
+    <h2>Category pages for <?= e($country['name']) ?></h2>
+    <div class="flag-list">
+      <?php foreach ($ccPages as $cc): ?>
+      <a href="<?= SITE_URL ?>/<?= e($country['slug']) ?>/<?= e($cc['slug']) ?>/"><?= e($cc['h1'] ?: $cc['category_name']) ?></a>
+      <?php endforeach; ?>
+    </div>
+    <?php endif; ?>
+    <h2>Major product categories</h2>
+    <div class="cat-grid">
+      <?php foreach ($featCats as $c): ?>
+      <article class="cat-card">
+        <div class="icon-blob"><?= e(mb_substr($c['name'],0,1)) ?></div>
+        <h3><?= e($c['name']) ?></h3>
+        <p><?= e($c['short_description']) ?></p>
+        <a href="<?= SITE_URL ?>/<?= e($c['slug']) ?>/">View category</a>
+      </article>
+      <?php endforeach; ?>
+    </div>
+    <h2>Featured products</h2>
+    <div class="product-grid">
+      <?php foreach ($featProds as $p) echo product_card($p); ?>
+    </div>
+    <?php if ($faqs): ?>
+    <h2>Questions from buyers in <?= e($country['name']) ?></h2>
+    <?php foreach ($faqs as $f): ?>
+      <h3><?= e($f['question'] ?? '') ?></h3>
+      <p><?= e($f['answer'] ?? '') ?></p>
+    <?php endforeach; ?>
+    <?php endif; ?>
+    <?php if ($region): ?>
+    <p>Also see regional coverage: <a href="<?= SITE_URL ?>/<?= e($region['slug']) ?>/"><?= e($region['name']) ?></a>.</p>
+    <?php endif; ?>
+  </div>
+</section>
+<?php require ROOT_PATH . '/includes/footer.php'; ?>

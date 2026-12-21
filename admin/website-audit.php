@@ -1,0 +1,157 @@
+<?php
+declare(strict_types=1);
+require_once dirname(__DIR__).'/includes/auth.php';
+require_admin();
+header('Cache-Control: no-store');
+if (isset($_GET['links_after'])) {
+    header('Content-Type: application/json');
+    echo json_encode(db_all('SELECT id,name,slug FROM products WHERE is_active=1 AND id>? ORDER BY id LIMIT 20', [max(0,(int)get('links_after'))]));
+    exit;
+}
+$adminTitle='Website Audit';
+$checks=['image'=>'Missing photo','large'=>'Large photo (>250 KB)','short'=>'Missing summary','desc'=>'Missing description',
+    'seo'=>'SEO fields empty','alt'=>'ALT field empty','duplicate'=>'Repeated name or code','link'=>'Product / category path'];
+$counts=array_fill_keys(array_keys($checks),0);
+$filter=get('issue');
+if (!isset($checks[$filter])) $filter='';
+$page=max(1,(int)get('page'));
+$skip=($page-1)*40;
+$total=$found=$cursor=$remote=0;
+$results=[];
+$duplicates=[];
+foreach (['name','product_code','slug'] as $column) {
+    foreach (db_all("SELECT LOWER(TRIM($column)) AS value_found FROM products WHERE is_active=1 AND TRIM($column)<>''
+        GROUP BY LOWER(TRIM($column)) HAVING COUNT(*)>1") as $duplicate) {
+        $duplicates[$column][$duplicate['value_found']]=true;
+    }
+}
+function audit_missing(?string $text): bool {
+    return trim(str_replace(["\xc2\xa0",'&nbsp;'],' ',strip_tags((string)$text)))==='';
+}
+function local_asset(string $path): ?string {
+    if (str_starts_with($path,SITE_URL.'/')) $path=substr($path,strlen(SITE_URL));
+    if (preg_match('~^(https?:)?//~i',$path)) return null;
+    $path=ltrim($path,'/');
+    if (!$path || str_contains($path,'..') || str_contains($path,"\0")) return '';
+    $resolved=realpath(ROOT_PATH.'/'.$path);
+    return $resolved && str_starts_with($resolved,realpath(ROOT_PATH).'/') && is_file($resolved) ? $resolved : '';
+}
+do {
+    $batch=db_all("SELECT p.id,p.name,p.slug,p.main_image,p.product_code,p.image_alt,p.category_id,p.subcategory_id,p.sub_subcategory_id,
+        LEFT(p.short_description,4096) brief,LEFT(p.description,4096) details,p.seo_title,p.meta_description,
+        c.slug cs,s.slug ss,t.slug ts
+        FROM products p LEFT JOIN categories c ON c.id=p.category_id AND c.is_active=1
+        LEFT JOIN subcategories s ON s.id=p.subcategory_id AND s.category_id=c.id AND s.is_active=1
+        LEFT JOIN sub_subcategories t ON t.id=p.sub_subcategory_id AND t.category_id=c.id AND t.subcategory_id=s.id AND t.is_active=1
+        WHERE p.is_active=1 AND p.id>? ORDER BY p.id LIMIT 250",[$cursor]);
+    foreach ($batch as $r) {
+        $cursor=(int)$r['id'];
+        $total++;
+        $issues=[];
+        $file=local_asset(trim((string)$r['main_image']));
+        if ($file===null) $remote++;
+        elseif (!$file || !filesize($file) || str_contains($file,'placeholder-product')) $issues[]='image';
+        elseif (filesize($file)>256000) $issues[]='large';
+        if (audit_missing($r['brief'])) $issues[]='short';
+        if (audit_missing($r['details'])) $issues[]='desc';
+        if (audit_missing($r['seo_title']) || audit_missing($r['meta_description'])) $issues[]='seo';
+        if (audit_missing($r['image_alt'])) $issues[]='alt';
+        foreach (['name','product_code'] as $key) {
+            if (isset($duplicates[$key][mb_strtolower(trim((string)$r[$key]))])) {
+                $issues[]='duplicate';
+                break;
+            }
+        }
+        if (!$r['cs'] || ($r['subcategory_id'] && !$r['ss']) || ($r['sub_subcategory_id'] && !$r['ts'])
+            || !trim($r['slug']) || preg_match('~[/?#\s]~',$r['slug']) || isset($duplicates['slug'][mb_strtolower(trim($r['slug']))])) $issues[]='link';
+        foreach ($issues as $i) $counts[$i]++;
+        if (!$issues || ($filter && !in_array($filter,$issues,true))) continue;
+        if ($found++ >= $skip && count($results)<40) $results[]=[$r,$issues];
+    }
+} while (count($batch)===250);
+$badPdfs=[];
+foreach (db_all('SELECT file_path,title FROM catalogues WHERE is_active=1') as $pdf) {
+    if (!local_asset((string)$pdf['file_path'])) $badPdfs[]=$pdf['title'];
+}
+$events=[];
+if (db_one("SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='sales_mail_events'")) {
+    $events=db_all('SELECT * FROM sales_mail_events ORDER BY id DESC LIMIT 10');
+}
+require __DIR__.'/layout-start.php';
+?>
+<style>
+.audit{color:#10324e;max-width:1180px;margin:auto;padding:8px;overflow-wrap:anywhere}
+.audit a{color:#07518b;text-decoration:underline}.audit .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:10px}
+.audit .tiles a,.audit section{border-radius:10px;padding:16px;background:white;border:1px solid #d7e1ec}
+.audit .tiles a{text-decoration:none}.audit .tiles a:hover,.audit .tiles a[aria-current=true]{border-color:#07518b;background:#eaf5ff}
+.audit strong{display:block;font-size:26px}.audit section{margin:16px 0;overflow:auto}.audit th,.audit td{padding:10px;text-align:left;border-bottom:1px solid #dae3eb;vertical-align:top}
+.audit table{width:100%;min-width:550px}.audit p{line-height:1.5}.audit h2{font-size:20px}
+</style>
+<div class="audit">
+<p><b><?= $total ?> active products</b> · Select a check to review products. Counts can overlap. SEO and ALT checks show blank fields even when the site displays fallback text.</p>
+<div class="tiles">
+<?php foreach ($checks as $k=>$label): ?><a aria-current="<?= $filter===$k?'true':'false' ?>" href="?issue=<?= e($k) ?>"><strong><?= $counts[$k] ?></strong><?= e($label) ?></a><?php endforeach; ?>
+</div>
+<section><h2><?= e($checks[$filter]??'Products to review') ?> · <?= $found ?></h2>
+<p><a href="website-audit.php">All issues</a> · <a href="category-images.php">Bulk Image Upload</a> · <a href="../sitemap.xml" target="_blank" rel="noopener">Sitemap</a></p>
+<p><?= function_exists("imagewebp") ? "WebP thumbnails supported." : "WebP thumbnails unavailable. Check PHP GD in hosting settings." ?> Local file and database checks only. <?= $remote ?> external images unverified. Repeated names may be valid variants. Review before editing.</p>
+<?php if ($results): ?>
+<table><thead><tr><th>Product</th><th>Review</th><th>Action</th></tr></thead><tbody>
+<?php foreach ($results as [$r,$issues]): ?>
+<tr><td><?= e($r['name']) ?><br><?= e($r['product_code']) ?></td>
+<td><?= e(implode(' · ',array_map(fn($key)=>$checks[$key],$issues))) ?></td>
+<td><a href="product-edit.php?id=<?= (int)$r['id'] ?>">Edit</a> · <a href="category-images.php?category=<?= (int)$r['category_id'] ?>&amp;sub=<?= (int)$r['subcategory_id'] ?>&amp;type=<?= (int)$r['sub_subcategory_id'] ?>">Images</a>
+<?php if (!in_array('link',$issues,true)): ?> · <a href="../product/<?= rawurlencode($r['slug']) ?>/" target="_blank" rel="noopener">View</a><?php endif; ?></td></tr>
+<?php endforeach; ?></tbody></table>
+<?php endif; ?>
+<?php if ($page>1): ?><a href="?issue=<?= e($filter) ?>&amp;page=<?= $page-1 ?>">Previous</a><?php endif; ?>
+<?php if ($found>$skip+40): ?><a href="?issue=<?= e($filter) ?>&amp;page=<?= $page+1 ?>">Next 40</a><?php endif; ?>
+</section>
+<section><h2>Check live product links</h2>
+<p>Check up to 20 active product pages at a time. Each check requests a page on this site. Redirects are reported separately.</p>
+<button class="btn" type="button" id="scan">Check next links</button>
+<output id="progress" aria-live="polite"></output><ul id="failures"></ul>
+<script>
+(()=>{
+ const button=document.getElementById('scan'), progress=document.getElementById('progress');
+ let cursor=0,checked=0,problems=0;
+ button.onclick=async()=>{
+   button.disabled=true;
+   try {
+     const batch=await fetch('?links_after='+cursor);
+     if(!batch.ok)throw Error();
+     const items=await batch.json();
+     for(const item of items){
+       let issue='';
+       const controller=new AbortController(), timer=setTimeout(()=>controller.abort(),10000);
+       try {
+         const response=await fetch('../product/'+encodeURIComponent(item.slug)+'/',{method:'HEAD',redirect:'manual',signal:controller.signal,cache:'no-store'});
+         if(response.type==='opaqueredirect')issue='Redirect';
+         else if(!response.ok)issue='HTTP '+response.status;
+       } catch { issue='Network error or timeout' } finally { clearTimeout(timer) }
+       if(issue){
+         const line=document.createElement('li');
+         line.textContent=issue+' · #'+item.id+' '+item.name;
+         document.getElementById('failures').append(line);
+         problems++;
+       }
+       cursor=item.id;
+       progress.textContent=' Checked '+(++checked)+' · Review '+problems;
+       await new Promise(resolve=>setTimeout(resolve,300));
+     }
+     if(items.length<20){button.textContent='Check complete';return}
+   } catch { progress.textContent=' Reload this page to retry.' }
+   button.disabled=false;
+ };
+})();
+</script>
+</section>
+<section><h2>Missing catalogue files · <?= count($badPdfs) ?></h2>
+<?php foreach ($badPdfs as $title): ?><p><?= e($title) ?></p><?php endforeach; ?></section>
+<section><h2>Enquiry notifications</h2>
+<p><a href="rfqs.php">RFQ records</a> · <a href="inquiries.php">Contact records</a> · <?= filter_var(setting('email',''),FILTER_VALIDATE_EMAIL)?'Recipient format valid':'Review recipient in Settings' ?> · <?= function_exists('mail')?'PHP mail available':'PHP mail unavailable' ?></p>
+<p>Submission does not confirm inbox delivery. Check cPanel Track Delivery for the final result.</p>
+<?php if (!$events): ?>No recorded attempts yet.<?php endif; ?>
+<?php foreach ($events as $event): ?><p><?= e($event['logged'].' UTC · '.$event['kind'].' #'.$event['record_id'].' · '.$event['result']) ?></p><?php endforeach; ?>
+</section></div>
+<?php require __DIR__.'/layout-end.php'; ?>

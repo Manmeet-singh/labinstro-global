@@ -39,6 +39,8 @@ function nav_active(string $file): string
     </a>
 
 
+    <a class="<?= nav_active('website-audit.php') ?>" href="website-audit.php">Website Audit</a>
+
     <div class="grp">Catalogue</div>
 
     <a

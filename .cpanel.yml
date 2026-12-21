@@ -1,21 +1,59 @@
 ---
-# Product magnifier only. Do not deploy the deferred admin changes.
+# Catalogue, enquiry and audit release. No authentication or 2FA changes.
 deployment:
   tasks:
     - |
       set -eu
       cd "$HOME/repositories/labinstro-global"
-      file=assets/js/main.js
-      live="$HOME/labinstroglobal.com/$file"
-      test -f "$live"
-      test ! -L "$live"
-      if ! cmp -s "$file" "$live"; then
-        echo "fefb301b13b6b38148e75ecae8ae1568bdad6a14439666a08aaf83e0193a8d32  $live" | sha256sum -c -
-        backup=$(mktemp -d "$HOME/labinstro-zoom.XXXXXXXX")
-        cp "$live" "$backup/main.js"
-        echo "Backup saved in $backup"
-        install -m 644 "$file" "$backup/new.js"
-        cmp "$live" "$backup/main.js"
-        mv -f "$backup/new.js" "$live"
-      fi
-      cmp "$file" "$live"
+      site="$HOME/labinstroglobal.com"
+      list=deploy/catalogue-files.txt
+      test -s "$list"
+      for dir in "$site" "$site/admin" "$site/includes" "$site/includes/views"; do
+        test -d "$dir"
+        test ! -L "$dir"
+      done
+      test -f "$site/admin/category-images.php"
+      test -f "$site/includes/auth.php"
+      check_files() {
+        while read -r file old; do
+          test -f "$file"
+          test ! -L "$file"
+          live="$site/$file"
+          test ! -L "$live"
+          if test -f "$live" && cmp -s "$file" "$live"; then
+            continue
+          fi
+          if test "$old" = new; then
+            test ! -e "$live" || { echo "Conflict: $file"; return 1; }
+          else
+            test -f "$live"
+            echo "$old  $live" | sha256sum -c -
+          fi
+        done < "$list"
+      }
+      check_files
+      backup=$(mktemp -d "$HOME/labinstro-catalogue.XXXXXXXX")
+      echo "Backup: $backup"
+      while read -r file old; do
+        if cmp -s "$file" "$site/$file"; then continue; fi
+        if test -f "$site/$file"; then
+          install -D -m 600 "$site/$file" "$backup/original/$file"
+        else
+          echo "$file" >> "$backup/added.txt"
+        fi
+        install -D -m 644 "$file" "$backup/staged/$file"
+        cmp "$file" "$backup/staged/$file"
+      done < "$list"
+      check_files
+      while read -r file old; do
+        live="$site/$file"
+        if test -f "$backup/staged/$file"; then
+          if test "$old" = new; then
+            ln -T "$backup/staged/$file" "$live"
+          else
+            cmp "$backup/original/$file" "$live"
+            mv -f "$backup/staged/$file" "$live"
+          fi
+        fi
+        cmp "$file" "$live"
+      done < "$list"

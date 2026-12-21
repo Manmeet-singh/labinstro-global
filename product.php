@@ -1,0 +1,852 @@
+<?php
+declare(strict_types=1);
+
+require_once __DIR__ . '/includes/functions.php';
+require_once __DIR__ . '/includes/seo-functions.php';
+
+$slug = get('slug');
+
+$p = db_one(
+    'SELECT
+        p.*,
+        c.name AS category_name,
+        c.slug AS category_slug,
+        s.name AS subcategory_name,
+        s.slug AS subcategory_slug,
+        ss.name AS sub_subcategory_name,
+        ss.slug AS sub_subcategory_slug
+     FROM products p
+     JOIN categories c ON c.id = p.category_id
+     LEFT JOIN subcategories s ON s.id = p.subcategory_id
+     LEFT JOIN sub_subcategories ss ON ss.id = p.sub_subcategory_id
+     WHERE p.slug = ? AND p.is_active = 1',
+    [$slug]
+);
+
+if (!$p) {
+    render_404();
+}
+
+$gallery = db_all(
+    'SELECT * FROM product_images WHERE product_id=? ORDER BY sort_order',
+    [(int)$p['id']]
+);
+
+$gallery = array_values(array_filter($gallery, static fn($img) => product_photo_available($img['image'] ?? $img['image_path'] ?? null)));
+if (!product_photo_available($p['main_image'])) {
+    $p['main_image'] = $gallery[0]['image'] ?? $gallery[0]['image_path'] ?? '';
+}
+$related = db_all('SELECT * FROM products WHERE category_id=? AND is_active=1 AND id<>?
+    ORDER BY (sub_subcategory_id <=> ?) DESC, (subcategory_id <=> ?) DESC, is_featured DESC, id DESC LIMIT 4',
+    [$p['category_id'],$p['id'],$p['sub_subcategory_id'],$p['subcategory_id']]);
+$catalogues = db_all('SELECT id,title,file_path FROM catalogues WHERE category_id=? AND is_active=1 ORDER BY sort_order', [$p['category_id']]);
+$summary = excerpt($p['short_description'],160) ?: excerpt($p['description'],160);
+if (!$summary) {
+    $summary = excerpt($p['name'].' ('.$p['product_code'].') · '.$p['category_name'].'. Request a price, specifications and delivery information from Labinstro Global.',160);
+}
+$p['meta_description'] = trim((string)$p['meta_description']) ?: $summary;
+$p['image_alt'] = trim((string)$p['image_alt']) ?: $p['name'];
+$p['seo_title'] = trim((string)$p['seo_title']);
+
+
+$wa = whatsapp_link(
+    'Inquiry for ' .
+    $p['name'] .
+    ' (' .
+    $p['product_code'] .
+    ') from ' .
+    SITE_URL .
+    '/product/' .
+    $p['slug'] .
+    '/'
+);
+
+$email = mail_inquiry_link(
+    'Inquiry: ' . $p['name'] . ' ' . $p['product_code'],
+    "Please quote:\n" .
+    $p['name'] .
+    "\nCode: " .
+    $p['product_code'] .
+    "\nQty:\nDestination:\n"
+);
+
+
+/**
+ * Clean content pasted from Microsoft Word / rich text editors.
+ *
+ * Allows only useful formatting tags and removes:
+ * - scripts
+ * - styles
+ * - Word comments
+ * - XML
+ * - inline style/class/id attributes
+ * - javascript links/events
+ */
+function clean_product_html(?string $html): string
+{
+    $html = trim((string)$html);
+
+    if ($html === '') {
+        return '';
+    }
+
+    // Remove Word comments
+    $html = preg_replace('/<!--.*?-->/s', '', $html) ?? $html;
+
+    // Remove XML declarations
+    $html = preg_replace('/<\?xml.*?\?>/si', '', $html) ?? $html;
+
+    // Remove scripts completely
+    $html = preg_replace('/<script\b[^>]*>.*?<\/script>/si', '', $html) ?? $html;
+
+    // Remove styles completely
+    $html = preg_replace('/<style\b[^>]*>.*?<\/style>/si', '', $html) ?? $html;
+
+    // Remove iframe/object/embed
+    $html = preg_replace('/<(iframe|object|embed)\b[^>]*>.*?<\/\1>/si', '', $html) ?? $html;
+
+    // Remove self-closing dangerous tags
+    $html = preg_replace(
+        '/<(iframe|object|embed|form|input|button|textarea|select)[^>]*\/?>/si',
+        '',
+        $html
+    ) ?? $html;
+
+    // Allow useful formatting only
+    $html = strip_tags(
+        $html,
+        '<p><br><strong><b><em><i><u><ul><ol><li><h2><h3><h4><h5><table><thead><tbody><tr><th><td><a>'
+    );
+
+    // Remove all inline Word formatting and attributes
+    $html = preg_replace(
+        '/\s(class|style|id|lang|dir|width|height|align|valign)="[^"]*"/i',
+        '',
+        $html
+    ) ?? $html;
+
+    $html = preg_replace(
+        "/\s(class|style|id|lang|dir|width|height|align|valign)='[^']*'/i",
+        '',
+        $html
+    ) ?? $html;
+
+    // Remove event handlers e.g. onclick
+    $html = preg_replace('/\son\w+="[^"]*"/i', '', $html) ?? $html;
+    $html = preg_replace("/\son\w+='[^']*'/i", '', $html) ?? $html;
+
+    // Remove javascript links
+    $html = preg_replace(
+        '/href\s*=\s*["\']\s*javascript:[^"\']*["\']/i',
+        'href="#"',
+        $html
+    ) ?? $html;
+
+    // Remove empty Word spans remnants if any survived
+    $html = preg_replace('/<p>\s*(&nbsp;|\s)*<\/p>/i', '', $html) ?? $html;
+
+    // Convert repeated nbsp
+    $html = str_replace('&nbsp;', ' ', $html);
+
+    // If no HTML formatting exists, preserve line breaks
+    if ($html === strip_tags($html)) {
+        $html = nl2br(e($html));
+    }
+
+    return $html;
+}
+
+
+/**
+ * Render image path if field contains only an image reference.
+ */
+function render_product_image_field(
+    string $value,
+    string $productName
+): ?string {
+    $value = trim($value);
+
+    if ($value === '') {
+        return null;
+    }
+
+    // [image:file.png]
+    if (preg_match('/^\[image:(.+)\]$/i', $value, $m)) {
+        $image = trim($m[1]);
+
+        if (strpos($image, 'uploads/') !== 0) {
+            $image = 'uploads/products/' . $image;
+        }
+
+        return '<img src="' .
+            e(media_url($image)) .
+            '" alt="' .
+            e($productName) .
+            '" style="max-width:100%;height:auto;display:block;margin:15px 0;" loading="lazy">';
+    }
+
+    // Plain image filename/path
+    if (preg_match('/\.(jpg|jpeg|png|webp|gif)$/i', $value)) {
+        $image = $value;
+
+        if (strpos($image, 'uploads/') !== 0) {
+            $image = 'uploads/products/' . $image;
+        }
+
+        return '<img src="' .
+            e(media_url($image)) .
+            '" alt="' .
+            e($productName) .
+            '" style="max-width:100%;height:auto;display:block;margin:15px 0;" loading="lazy">';
+    }
+
+    return null;
+}
+
+
+$meta = seo_meta([
+    'title' => $p['seo_title']
+        ?: ($p['name'] . ' | ' . $p['product_code'] . ' | LABINSTRO GLOBAL'),
+
+    'description' => $p['meta_description']
+        ?: excerpt(strip_tags((string)$p['short_description']), 160),
+
+    'canonical' => $p['canonical_url']
+        ?: (SITE_URL . '/product/' . $p['slug'] . '/'),
+
+    'robots' => $p['robots'],
+
+    'og_type' => 'product',
+
+    'og_image' => $p['og_image']
+        ?: $p['main_image'],
+
+    'og_title' => $p['og_title']
+        ?: $p['name'],
+
+    'og_description' => $p['og_description']
+        ?: $p['meta_description'],
+]);
+
+// Quote-only products have no published price or confirmed stock level.
+$schema = array_filter([
+    '@context'=>'https://schema.org', '@type'=>'Product', 'name'=>$p['name'],
+    'sku'=>$p['product_code'], 'mpn'=>$p['model'], 'category'=>$p['category_name'],
+    'description'=>$p['meta_description'], 'countryOfOrigin'=>$p['country_of_origin'],
+    'url'=>SITE_URL.'/product/'.$p['slug'].'/',
+    'image'=>$p['main_image'] ? media_url($p['main_image']) : null,
+    'brand'=>['@type'=>'Brand','name'=>setting('company_name','LABINSTRO GLOBAL')]
+]);
+$extraHead = '<script type="application/ld+json">'.json_encode($schema,JSON_HEX_TAG|JSON_UNESCAPED_SLASHES).'</script>';
+
+$crumbs = [
+    [
+        'name' => 'Home',
+        'url' => SITE_URL . '/'
+    ],
+    [
+        'name' => $p['category_name'],
+        'url' => SITE_URL . '/' . $p['category_slug'] . '/'
+    ],
+];
+
+if (!empty($p['subcategory_name'])) {
+    $crumbs[] = [
+        'name' => $p['subcategory_name'],
+        'url' => SITE_URL .
+            '/' .
+            $p['category_slug'] .
+            '/' .
+            $p['subcategory_slug'] .
+            '/'
+    ];
+}
+
+if (!empty($p['sub_subcategory_name'])) {
+    $crumbs[] = [
+        'name' => $p['sub_subcategory_name']
+    ];
+}
+
+$crumbs[] = [
+    'name' => $p['name']
+];
+
+require __DIR__ . '/includes/header.php';
+?>
+
+<section class="section">
+
+    <div class="container product-layout">
+
+        <!-- LEFT SIDE: PRODUCT IMAGE -->
+        <div>
+
+            <div class="gallery-main">
+
+                <img
+                    id="gallery-main" fetchpriority="high"
+                    src="<?= e(media_url($p['main_image'])) ?>"
+                    alt="<?= e($p['image_alt'] ?: $p['name']) ?>"
+                    width="800"
+                    height="600"
+                >
+
+            </div>
+
+
+            <?php if (!empty($gallery)): ?>
+
+                <div class="product-gallery-thumbs">
+
+                    <?php foreach ($gallery as $img): ?>
+
+                        <?php
+                        $galleryImage = $img['image'] ?? $img['image_path'] ?? '';
+
+                        if (!$galleryImage) {
+                            continue;
+                        }
+                        ?>
+
+                        <button
+                            type="button"
+                            class="gallery-thumb"
+                            data-gallery-image="<?= e(media_url($galleryImage)) ?>"
+                        >
+
+                            <img
+                                src="<?= e(listing_photo($galleryImage)) ?>"
+                                alt="<?= e($p['name']) ?>"
+                                loading="lazy"
+                            >
+
+                        </button>
+
+                    <?php endforeach; ?>
+
+                </div>
+
+            <?php endif; ?>
+
+        </div>
+
+
+        <!-- RIGHT SIDE: PRODUCT DETAILS -->
+        <div>
+
+            <p class="product-card__code">
+
+                <?= e($p['product_code']) ?>
+
+                <?php if (!empty($p['model'])): ?>
+
+                    | Model <?= e($p['model']) ?>
+
+                <?php endif; ?>
+
+            </p>
+
+
+            <h1><?= e($p['name']) ?></h1>
+
+
+            <!-- SHORT DESCRIPTION -->
+
+            <?php
+
+            $short = trim((string)$p['short_description']);
+
+            $shortImage = render_product_image_field(
+                $short,
+                (string)$p['name']
+            );
+
+            ?>
+
+
+            <?php if ($short !== ''): ?>
+
+                <div class="product-short-description">
+
+                    <?php if ($shortImage !== null): ?>
+
+                        <?= $shortImage ?>
+
+                    <?php else: ?>
+
+                        <?= clean_product_html($short) ?>
+
+                    <?php endif; ?>
+
+                </div>
+
+            <?php endif; ?>
+
+
+            <!-- PRODUCT META -->
+
+            <table class="meta-table">
+
+                <tr>
+
+                    <th>Category</th>
+
+                    <td>
+
+                        <a href="<?= SITE_URL ?>/<?= e($p['category_slug']) ?>/">
+
+                            <?= e($p['category_name']) ?>
+
+                        </a>
+
+                    </td>
+
+                </tr>
+
+
+                <?php if (!empty($p['subcategory_name'])): ?>
+
+                    <tr>
+
+                        <th>Subcategory</th>
+
+                        <td>
+                            <?= e($p['subcategory_name']) ?>
+                        </td>
+
+                    </tr>
+
+                <?php endif; ?>
+
+
+                <?php if (!empty($p['sub_subcategory_name'])): ?>
+
+                    <tr>
+
+                        <th>Sub-Sub Category</th>
+
+                        <td>
+                            <?= e($p['sub_subcategory_name']) ?>
+                        </td>
+
+                    </tr>
+
+                <?php endif; ?>
+
+
+                <?php if (!empty($p['country_of_origin'])): ?>
+
+                    <tr>
+
+                        <th>Country of origin</th>
+
+                        <td>
+                            <?= e($p['country_of_origin']) ?>
+                        </td>
+
+                    </tr>
+
+                <?php endif; ?>
+
+
+                <tr>
+
+                    <th>OEM / private label</th>
+
+                    <td>
+
+                        <?= !empty($p['oem_available'])
+                            ? 'Available on request'
+                            : 'Standard branding' ?>
+
+                    </td>
+
+                </tr>
+
+
+                <?php if (!empty($p['packaging_details'])): ?>
+
+                    <tr>
+
+                        <th>Packaging</th>
+
+                        <td>
+
+                            <?= nl2br(e((string)$p['packaging_details'])) ?>
+
+                        </td>
+
+                    </tr>
+
+                <?php endif; ?>
+
+            </table>
+
+
+            <!-- PRODUCT ACTIONS -->
+
+            <div class="product-actions">
+
+                <form
+                    method="post"
+                    action="<?= SITE_URL ?>/rfq.php"
+                    class="inline-form"
+                >
+
+                    <?= csrf_field() ?>
+
+                    <input
+                        type="hidden"
+                        name="action"
+                        value="add"
+                    >
+
+                    <input
+                        type="hidden"
+                        name="product_id"
+                        value="<?= (int)$p['id'] ?>"
+                    >
+
+                    <button
+                        class="btn btn-primary"
+                        type="submit"
+                    >
+                        Add to RFQ
+                    </button>
+
+                </form>
+
+
+                <a
+                    class="btn btn-accent"
+                    href="<?= SITE_URL ?>/request-quote.php?product=<?= (int)$p['id'] ?>"
+                >
+                    Request Price
+                </a>
+
+
+                <?php if (preg_match('~^https://wa.me/[0-9]{7,15}[?]~',$wa)): ?>
+                <a
+                    class="btn btn-outline"
+                    href="<?= e($wa) ?>"
+                    target="_blank"
+                    rel="noopener"
+                >
+                    WhatsApp Inquiry
+                </a>
+                <?php endif; ?>
+                <a class="btn btn-outline" href="<?= SITE_URL ?>/product-sheet.php?id=<?= (int)$p['id'] ?>">Compare / Save PDF</a>
+                <?php foreach ($catalogues as $pdf):
+                    if (!$pdf['file_path'] || !is_file(ROOT_PATH.'/'.ltrim($pdf['file_path'],'/'))) continue; ?>
+                    <a class="btn btn-outline" href="<?= SITE_URL ?>/download-catalogue.php?id=<?= (int)$pdf['id'] ?>">Catalogue PDF · <?= e($pdf['title']) ?></a>
+                <?php endforeach; ?>
+
+
+                <a
+                    class="btn btn-outline"
+                    href="<?= e($email) ?>"
+                >
+                    Email Inquiry
+                </a>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- PRODUCT INFORMATION TABS -->
+
+    <div class="container">
+
+        <div class="tabs" data-tabs>
+
+            <button
+                type="button"
+                class="active"
+                data-tab="tab-desc"
+            >
+                Description
+            </button>
+
+            <button
+                type="button"
+                data-tab="tab-feat"
+            >
+                Key features
+            </button>
+
+            <button
+                type="button"
+                data-tab="tab-spec"
+            >
+                Technical specifications
+            </button>
+
+            <button
+                type="button"
+                data-tab="tab-app"
+            >
+                Applications
+            </button>
+
+            <button
+                type="button"
+                data-tab="tab-mod"
+            >
+                Available models
+            </button>
+
+            <button
+                type="button"
+                data-tab="tab-acc"
+            >
+                Accessories
+            </button>
+
+        </div>
+
+
+        <!-- DESCRIPTION -->
+
+        <div
+            id="tab-desc"
+            class="tab-panel active prose"
+        >
+
+            <?php
+
+            $desc = trim((string)$p['description']);
+
+            if ($desc !== '') {
+
+                $descImage = render_product_image_field(
+                    $desc,
+                    (string)$p['name']
+                );
+
+                if ($descImage !== null) {
+
+                    echo $descImage;
+
+                } else {
+
+                    echo clean_product_html($desc);
+
+                }
+
+            }
+
+            ?>
+
+        </div>
+
+
+        <!-- FEATURES -->
+
+        <div
+            id="tab-feat"
+            class="tab-panel prose"
+        >
+
+            <?php if (!empty($p['features'])): ?>
+
+                <?= nl2li((string)$p['features']) ?>
+
+            <?php endif; ?>
+
+        </div>
+
+
+        <!-- SPECIFICATIONS -->
+
+        <div
+            id="tab-spec"
+            class="tab-panel prose"
+        >
+
+            <?php if (!empty($p['specifications'])): ?>
+
+                <?= nl2li((string)$p['specifications']) ?>
+
+            <?php endif; ?>
+
+        </div>
+
+
+        <!-- APPLICATIONS -->
+
+        <div
+            id="tab-app"
+            class="tab-panel prose"
+        >
+
+            <?php if (!empty($p['applications'])): ?>
+
+                <?= nl2li((string)$p['applications']) ?>
+
+            <?php endif; ?>
+
+        </div>
+
+
+        <!-- AVAILABLE MODELS -->
+
+        <div
+            id="tab-mod"
+            class="tab-panel prose"
+        >
+
+            <?php if (!empty($p['available_models'])): ?>
+
+                <?= nl2li((string)$p['available_models']) ?>
+
+            <?php endif; ?>
+
+        </div>
+
+
+        <!-- ACCESSORIES -->
+
+        <div
+            id="tab-acc"
+            class="tab-panel prose"
+        >
+
+            <?php if (!empty($p['accessories'])): ?>
+
+                <?= nl2li((string)$p['accessories']) ?>
+
+            <?php endif; ?>
+
+        </div>
+
+
+        <!-- WORLDWIDE SEO SECTION -->
+
+        <div
+            class="worldwide-seo"
+            style="
+                margin-top:40px;
+                padding:28px 30px;
+                border:1px solid #e2e8f0;
+                border-radius:10px;
+                background:#f8fafc;
+            "
+        >
+
+            <h2
+                style="
+                    margin-top:0;
+                    margin-bottom:12px;
+                    font-size:26px;
+                "
+            >
+                Worldwide Scientific, Laboratory, Medical & Testing Equipment Supplier
+            </h2>
+
+            <p
+                style="
+                    margin:0;
+                    line-height:1.8;
+                    font-size:16px;
+                "
+            >
+                Scientific, Laboratory, Hospital & Testing Equipment,
+                Laboratory Glassware, Medical Equipment, Research Instruments,
+                Educational Equipment, Laboratory Furniture &
+                General Laboratory Supplies —
+                Manufacturer, Supplier & Exporter in
+                UAE, Saudi Arabia, Qatar, Oman, Kuwait, Bahrain,
+                USA, UK, Canada, Australia, Europe, Africa,
+                Asia & Worldwide.
+            </p>
+
+        </div>
+
+
+        <!-- RELATED PRODUCTS -->
+
+        <?php if (!empty($related)): ?>
+
+            <h2 style="margin-top:40px;">
+                Related products
+            </h2>
+
+            <div class="product-grid">
+
+                <?php foreach ($related as $r): ?>
+
+                    <?= product_card($r) ?>
+
+                <?php endforeach; ?>
+
+            </div>
+
+        <?php endif; ?>
+
+    </div>
+
+</section>
+
+
+<script>
+
+document.addEventListener('DOMContentLoaded', function () {
+
+    /*
+     * Gallery image switching
+     */
+
+    const mainImage = document.getElementById('gallery-main');
+
+    document
+        .querySelectorAll('[data-gallery-image]')
+        .forEach(function (button) {
+
+            button.addEventListener('click', function () {
+
+                const image = this.getAttribute('data-gallery-image');
+
+                if (mainImage && image) {
+                    mainImage.src = image;
+                }
+
+            });
+
+        });
+
+
+    /*
+     * Disable right-click on main product image
+     */
+
+    document.addEventListener('contextmenu', function (e) {
+
+        if (e.target.closest('.gallery-main')) {
+            e.preventDefault();
+        }
+
+    });
+
+
+    /*
+     * Disable image dragging
+     */
+
+    document.addEventListener('dragstart', function (e) {
+
+        if (e.target.closest('.gallery-main')) {
+            e.preventDefault();
+        }
+
+    });
+
+});
+
+</script>
+
+
+<?php require __DIR__ . '/includes/footer.php'; ?>
