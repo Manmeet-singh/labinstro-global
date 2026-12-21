@@ -10,6 +10,7 @@ if (isset($_GET['links_after'])) {
 }
 $adminTitle='Website Audit';
 $checks=['image'=>'Missing photo','large'=>'Large photo (>250 KB)','short'=>'Missing summary','desc'=>'Missing description',
+    'titledup'=>'Repeated SEO title','metadup'=>'Repeated meta description','bodydup'=>'Repeated product description',
     'seo'=>'SEO fields empty','alt'=>'ALT field empty','duplicate'=>'Repeated name or code','link'=>'Product / category path'];
 $counts=array_fill_keys(array_keys($checks),0);
 $filter=get('issue');
@@ -19,6 +20,14 @@ $skip=($page-1)*40;
 $total=$found=$cursor=$remote=0;
 $results=[];
 $duplicates=[];
+$seoNames=[];
+$repeatFields=['seo_title'=>'titledup','meta_description'=>'metadup','description'=>'bodydup'];
+foreach ($repeatFields as $field=>$issue) {
+    foreach (db_all("SELECT SHA2(LOWER(TRIM($field)),256) AS fingerprint FROM products
+        WHERE is_active=1 AND TRIM($field)<>'' GROUP BY fingerprint HAVING COUNT(*)>1") as $match) {
+        $duplicates[$issue][$match['fingerprint']]=true;
+    }
+}
 foreach (['name','product_code','slug'] as $column) {
     foreach (db_all("SELECT LOWER(TRIM($column)) AS value_found FROM products WHERE is_active=1 AND TRIM($column)<>''
         GROUP BY LOWER(TRIM($column)) HAVING COUNT(*)>1") as $duplicate) {
@@ -39,6 +48,9 @@ function local_asset(string $path): ?string {
 do {
     $batch=db_all("SELECT p.id,p.name,p.slug,p.main_image,p.product_code,p.image_alt,p.category_id,p.subcategory_id,p.sub_subcategory_id,
         LEFT(p.short_description,4096) brief,LEFT(p.description,4096) details,p.seo_title,p.meta_description,
+        SHA2(LOWER(TRIM(p.seo_title)),256) titledup,
+        SHA2(LOWER(TRIM(p.meta_description)),256) metadup,
+        SHA2(LOWER(TRIM(p.description)),256) bodydup,
         c.slug cs,s.slug ss,t.slug ts
         FROM products p LEFT JOIN categories c ON c.id=p.category_id AND c.is_active=1
         LEFT JOIN subcategories s ON s.id=p.subcategory_id AND s.category_id=c.id AND s.is_active=1
@@ -48,6 +60,10 @@ do {
         $cursor=(int)$r['id'];
         $total++;
         $issues=[];
+        $seoNames[]=$r['name'];
+        foreach ($repeatFields as $issue) {
+            if (isset($duplicates[$issue][$r[$issue]])) $issues[]=$issue;
+        }
         $file=local_asset(trim((string)$r['main_image']));
         if ($file===null) $remote++;
         elseif (!$file || !filesize($file) || str_contains($file,'placeholder-product')) $issues[]='image';
@@ -88,6 +104,51 @@ require __DIR__.'/layout-start.php';
 .audit table{width:100%;min-width:550px}.audit p{line-height:1.5}.audit h2{font-size:20px}
 </style>
 <div class="audit">
+<section id="seo">
+<h2>SEO Manager</h2>
+<p>Missing titles, descriptions and image labels use product data on the public page. Custom fields take priority. Review repeated text before making changes.</p>
+<h3>Google Search Console</h3>
+<p id="ownership" data-token="<?= e(trim(setting('gsc_verification',''))) ?>">Checking verification tag…</p>
+<p><a href="analytics.php">Save HTML tag content</a> ·
+<a href="https://search.google.com/search-console?resource_id=<?= rawurlencode(SITE_URL.'/') ?>" target="_blank" rel="noopener">Verify the URL-prefix property</a> ·
+<a href="https://search.google.com/search-console/sitemaps?resource_id=<?= rawurlencode(SITE_URL.'/') ?>" target="_blank" rel="noopener">Submit sitemap.xml</a></p>
+<p>Check indexing and inbound links in Search Console. Tag detection alone cannot confirm ownership or DNS verification.</p>
+<h3>Check sitemap links</h3>
+<p>Checks this site's listed pages in batches of 20. A successful HTTP response cannot detect a soft 404.</p>
+<button class="btn" id="map-scan" disabled>Check next URLs</button>
+<output id="map-progress"></output><ul id="map-errors"></ul>
+<details><summary>Compare competitor keywords</summary>
+<p>Paste public product titles or headings, one per line. This compares phrases against active product names in your catalogue. Counts are mentions, not search volume.</p>
+<textarea id="headings" aria-label="Competitor headings" maxlength="12000" rows="5" style="width:100%"></textarea>
+<button class="btn" id="compare-terms">Compare phrases</button>
+<ol id="phrases"></ol></details>
+<details><summary>Backlink opportunities</summary>
+<p>Start with existing distributors, trade associations and exhibition profiles. Check whether each relevant listing links to your current category or product page. Only request accurate, editorial listings. Review new referring sites under Links in Search Console.</p>
+<a href="https://search.google.com/search-console/links?resource_id=<?= rawurlencode(SITE_URL.'/') ?>" target="_blank" rel="noopener">Review referring sites</a></details>
+</section>
+<script>
+(()=>{
+ const words=text=>text.toLowerCase().match(/[\p{L}\p{N}]+/gu)||[];
+ const catalog=new Set();
+ function pairs(text,visit){
+   const list=words(text);
+   for(let i=1;i<list.length;i++)visit(list[i-1]+' '+list[i]);
+ }
+ for(const name of <?= json_encode($seoNames,JSON_HEX_TAG|JSON_INVALID_UTF8_SUBSTITUTE) ?>) pairs(name,p=>catalog.add(p));
+ document.querySelector('#compare-terms').onclick=()=>{
+   const freq=new Map();
+   for(const line of document.querySelector('#headings').value.split(/\n/))pairs(line,p=>freq.set(p,1+(freq.get(p)||0)));
+   const out=document.querySelector('#phrases');
+   out.textContent=freq.size?'':'Enter at least two words on one line.';
+   for(const [phrase,count] of [...freq].sort((a,b)=>b[1]-a[1]).slice(0,30)){
+     const li=document.createElement('li');
+     li.textContent=phrase+' × '+count+(catalog.has(phrase)?' · In catalogue':' · Review relevance');
+     out.append(li);
+   }
+ };
+})();
+</script>
+
 <section>
 <h2>Automatic checks on page load</h2>
 <p>XML sitemap · <span id="xml-result" role="status">Checking…</span></p>
@@ -96,6 +157,28 @@ require __DIR__.'/layout-start.php';
 </section>
 <script>
 (() => {
+  const scan=document.querySelector('#map-scan');
+  let queue=[], offset=0;
+  scan.onclick=async()=>{
+    scan.disabled=true;
+    const end=Math.min(offset+20,queue.length);
+    while(offset<end){
+      const url=queue[offset++];
+      let issue='';
+      try {
+        const res=await fetch(url,{method:'HEAD',credentials:'omit',redirect:'manual',signal:AbortSignal.timeout(10000)});
+        if(!res.ok)issue=res.type==='opaqueredirect'?'Redirect':'HTTP '+res.status;
+      } catch { issue='Network error or timeout'; }
+      if(issue){
+        const li=document.createElement('li');
+        li.textContent=issue+' · '+url;
+        document.querySelector('#map-errors').append(li);
+      }
+      document.querySelector('#map-progress').textContent=' Checked '+offset+' of '+queue.length;
+      await new Promise(resolve=>setTimeout(resolve,300));
+    }
+    scan.disabled=offset===queue.length;
+  };
   async function check(id,path,verify) {
     const result = document.getElementById(id);
     try {
@@ -103,6 +186,7 @@ require __DIR__.'/layout-start.php';
       if (!response.ok) throw Error('HTTP '+response.status);
       result.textContent = verify(await response.text(),result.dataset);
     } catch (err) {
+      if(id==='ga-result')document.querySelector('#ownership').textContent='Homepage check failed';
       result.textContent = 'Check failed · '+err.message;
     }
   }
@@ -126,11 +210,19 @@ require __DIR__.'/layout-start.php';
         seen.add(url.href);
       } catch { invalid++; }
     }
+    queue=[...seen].filter(value=>{
+      const u=new URL(value);
+      return !u.search && !u.username && !u.password && !/^\/admin(\/|$)/i.test(u.pathname);
+    });
+    scan.disabled=!queue.length;
     if (invalid || duplicates) return 'Review · '+invalid+' invalid entries, '+duplicates+' duplicates';
     if (!seen.has(new URL('../',location.href).href)) return 'Homepage missing';
     return 'Passed · '+seen.size+' unique URLs';
   });
   check('ga-result','../',(text,{ga,gtm}) => {
+    const gsc=document.querySelector('#ownership');
+    const token=gsc.dataset.token;
+    gsc.textContent=!token?'No verification token saved.':text.includes('<meta name="google-site-verification" content="'+token+'"')?'Verification tag detected on homepage.':'Saved token missing from homepage.';
     if (!ga) {
       if (!gtm) return 'GA4 and Tag Manager IDs are empty';
       return /^GTM-[A-Z0-9]+$/.test(gtm) && text.includes('gtm.js') && text.includes(gtm)

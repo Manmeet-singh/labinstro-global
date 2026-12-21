@@ -1,0 +1,16 @@
+# LABINSTRO GLOBAL
+
+> Scientific and laboratory equipment catalogue for institutional and business buyers. Use the product name and code to identify an item. Confirm specifications, availability, pricing and delivery terms with the export team before ordering.
+
+## Catalogue
+
+- [Products](https://www.labinstroglobal.com/products.php): Browse equipment by category.
+- [Catalogues](https://www.labinstroglobal.com/catalogues.php): Product literature.
+- [Worldwide](https://www.labinstroglobal.com/worldwide.php): Destination and export information.
+
+## Ordering
+
+- [International shipping](https://www.labinstroglobal.com/shipping.php): Freight estimates and documents.
+- [अंतरराष्ट्रीय शिपिंग](https://www.labinstroglobal.com/shipping-hi.php): Shipping information in Hindi.
+- [Request a quote](https://www.labinstroglobal.com/request-quote.php): Enquire about prices and quantities.
+- [Contact](https://www.labinstroglobal.com/contact.php): Contact the export team.

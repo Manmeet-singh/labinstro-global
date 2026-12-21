@@ -34,6 +34,8 @@
     }
   }
   try { if (localStorage.getItem('catalogLanguage') === 'hi') language.value = 'hi'; } catch {}
+  const shipping = document.querySelector('#shipping-hi, #shipping-en');
+  if (shipping) language.value = document.documentElement.lang;
   // Only share the public path after a visitor explicitly opens the translation.
   const codes = `af sq am ar hy as ay az bm eu be bn bho bs bg ca ceb ny zh-CN zh-TW
     co hr cs da dv doi nl eo et ee tl fi fr fy gl ka de el gn gu ht ha haw he hi
@@ -71,7 +73,7 @@
   target.value = 'ar';
   function updateLink() {
     const url = new URL('https://translate.google.com/translate');
-    url.searchParams.set('sl','en');
+    url.searchParams.set('sl',document.documentElement.lang);
     url.searchParams.set('tl',target.value);
     url.searchParams.set('u',location.origin + location.pathname);
     link.href = url.href;
@@ -83,6 +85,11 @@
       language.value = currentLanguage;
       updateLink();
       dialog.showModal();
+      return;
+    }
+    if (shipping && language.value !== currentLanguage) {
+      try { localStorage.setItem('catalogLanguage', language.value); } catch {}
+      location.assign(language.value === 'hi' ? 'shipping-hi.php' : 'shipping.php');
       return;
     }
     currentLanguage = language.value;

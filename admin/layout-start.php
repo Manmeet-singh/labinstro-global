@@ -39,7 +39,7 @@ function nav_active(string $file): string
     </a>
 
 
-    <a class="<?= nav_active('website-audit.php') ?>" href="website-audit.php">Website Audit</a>
+    <a class="<?= nav_active('website-audit.php') ?>" href="website-audit.php">Website Audit &amp; SEO Manager</a>
     <a class="<?= nav_active('follow-ups.php') ?>" href="follow-ups.php">Enquiry Follow-ups</a>
 
     <div class="grp">Catalogue</div>

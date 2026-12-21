@@ -40,9 +40,16 @@ $related = db_all('SELECT * FROM products WHERE category_id=? AND is_active=1 AN
     ORDER BY (sub_subcategory_id <=> ?) DESC, (subcategory_id <=> ?) DESC, is_featured DESC, id DESC LIMIT 4',
     [$p['category_id'],$p['id'],$p['sub_subcategory_id'],$p['subcategory_id']]);
 $catalogues = db_all('SELECT id,title,file_path FROM catalogues WHERE category_id=? AND is_active=1 ORDER BY sort_order', [$p['category_id']]);
+$identity = $p['name'];
+if (trim((string)$p['product_code']) !== '' && stripos($identity,$p['product_code']) === false) {
+    $identity .= ' ('.$p['product_code'].')';
+}
 $summary = excerpt($p['short_description'],160) ?: excerpt($p['description'],160);
+if ($summary && mb_stripos($summary,$p['name']) === false) {
+    $summary = excerpt($identity.' — '.$summary,160);
+}
 if (!$summary) {
-    $summary = excerpt($p['name'].' ('.$p['product_code'].') · '.$p['category_name'].'. Request a price, specifications and delivery information from Labinstro Global.',160);
+    $summary = excerpt($identity.' · '.$p['category_name'].'. Request a price, specifications and delivery information from Labinstro Global.',160);
 }
 $p['meta_description'] = trim((string)$p['meta_description']) ?: $summary;
 $p['image_alt'] = trim((string)$p['image_alt']) ?: $p['name'];
@@ -206,7 +213,7 @@ function render_product_image_field(
 
 $meta = seo_meta([
     'title' => $p['seo_title']
-        ?: ($p['name'] . ' | ' . $p['product_code'] . ' | LABINSTRO GLOBAL'),
+        ?: ($identity . ' | LABINSTRO GLOBAL'),
 
     'description' => $p['meta_description']
         ?: excerpt(strip_tags((string)$p['short_description']), 160),
@@ -231,14 +238,23 @@ $meta = seo_meta([
 // Quote-only products have no published price or confirmed stock level.
 $schema = array_filter([
     '@context'=>'https://schema.org', '@type'=>'Product', 'name'=>$p['name'],
-    'sku'=>$p['product_code'], 'mpn'=>$p['model'], 'category'=>$p['category_name'],
-    'description'=>$p['meta_description'], 'countryOfOrigin'=>$p['country_of_origin'],
-    'url'=>SITE_URL.'/product/'.$p['slug'].'/',
+    'sku'=>$p['product_code'], 'model'=>$p['model'], 'category'=>$p['category_name'],
+    'description'=>$p['meta_description'], 'countryOfOrigin'=>empty($p['country_of_origin']) ? null : ['@type'=>'Country','name'=>$p['country_of_origin']],
+    'url'=>$p['canonical_url'] ?: SITE_URL.'/product/'.$p['slug'].'/',
     'image'=>$p['main_image'] ? media_url($p['main_image']) : null,
     'brand'=>['@type'=>'Brand','name'=>setting('company_name','LABINSTRO GLOBAL')]
 ]);
 $extraHead = '<script type="application/ld+json">'.json_encode($schema,JSON_HEX_TAG|JSON_UNESCAPED_SLASHES).'</script>';
 
+$questions = [
+    'How do I request a price for '.$p['name'].'?' =>
+        'Include '.$identity.', quantity, required specifications and delivery location in your quote request.',
+    'How can I confirm the delivery cost?' =>
+        'Provide the destination country, city and postal code or port. Ask for freight, packing and delivery terms in the written quote.'
+];
+if (!empty($p['country_of_origin'])) {
+    $questions['Where is this product made?'] = 'The listed country of origin is '.$p['country_of_origin'].'.';
+}
 $crumbs = [
     [
         'name' => 'Home',
@@ -264,12 +280,13 @@ if (!empty($p['subcategory_name'])) {
 
 if (!empty($p['sub_subcategory_name'])) {
     $crumbs[] = [
-        'name' => $p['sub_subcategory_name']
+        'name' => $p['sub_subcategory_name'],
+        'url' => SITE_URL.'/'.$p['category_slug'].'/'.$p['subcategory_slug'].'/'.$p['sub_subcategory_slug'].'/'
     ];
 }
 
 $crumbs[] = [
-    'name' => $p['name']
+    'name' => $p['name'], 'url' => $schema['url']
 ];
 
 require __DIR__ . '/includes/header.php';
@@ -299,7 +316,7 @@ require __DIR__ . '/includes/header.php';
 
                 <div class="product-gallery-thumbs">
 
-                    <?php foreach ($gallery as $img): ?>
+                    <?php foreach ($gallery as $position=>$img): ?>
 
                         <?php
                         $galleryImage = $img['image'] ?? $img['image_path'] ?? '';
@@ -317,7 +334,7 @@ require __DIR__ . '/includes/header.php';
 
                             <img
                                 src="<?= e(listing_photo($galleryImage)) ?>"
-                                alt="<?= e($p['name']) ?>"
+                                alt="<?= e(trim((string)($img['alt_text'] ?? '')) ?: $p['image_alt'].' – photo '.($position+1)) ?>"
                                 loading="lazy"
                             >
 
@@ -725,48 +742,18 @@ require __DIR__ . '/includes/header.php';
         </div>
 
 
-        <!-- WORLDWIDE SEO SECTION -->
-
-        <div
-            class="worldwide-seo"
-            style="
-                margin-top:40px;
-                padding:28px 30px;
-                border:1px solid #e2e8f0;
-                border-radius:10px;
-                background:#f8fafc;
-            "
-        >
-
-            <h2
-                style="
-                    margin-top:0;
-                    margin-bottom:12px;
-                    font-size:26px;
-                "
-            >
-                Worldwide Scientific, Laboratory, Medical & Testing Equipment Supplier
-            </h2>
-
-            <p
-                style="
-                    margin:0;
-                    line-height:1.8;
-                    font-size:16px;
-                "
-            >
-                Scientific, Laboratory, Hospital & Testing Equipment,
-                Laboratory Glassware, Medical Equipment, Research Instruments,
-                Educational Equipment, Laboratory Furniture &
-                General Laboratory Supplies —
-                Manufacturer, Supplier & Exporter in
-                UAE, Saudi Arabia, Qatar, Oman, Kuwait, Bahrain,
-                USA, UK, Canada, Australia, Europe, Africa,
-                Asia & Worldwide.
-            </p>
-
-        </div>
-
+        <section class="prose" aria-labelledby="product-questions">
+            <h2 id="product-questions">Frequently asked questions</h2>
+            <?php foreach ($questions as $question=>$answer): ?>
+                <details>
+                    <summary><?= e($question) ?></summary>
+                    <p><?= e($answer) ?></p>
+                </details>
+            <?php endforeach; ?>
+            <p><a href="<?= SITE_URL ?>/request-quote.php?product=<?= (int)$p['id'] ?>">Request a quote</a>
+             · <a href="<?= SITE_URL ?>/shipping.php">Shipping and customs</a>
+             · <a href="<?= SITE_URL ?>/worldwide.php">Browse export destinations</a></p>
+        </section>
 
         <!-- RELATED PRODUCTS -->
 

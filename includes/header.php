@@ -31,7 +31,7 @@ $crumbs = $crumbs ?? [];
 ?>
 <!DOCTYPE html>
 
-<html lang="en">
+<html lang="<?= !empty($shippingHindi) ? 'hi' : 'en' ?>">
 
 <head>
 
@@ -42,12 +42,20 @@ $crumbs = $crumbs ?? [];
     content="width=device-width, initial-scale=1"
 >
 
-<?= $meta ?? seo_meta([
+<?php
+// A client-side language preference does not create alternate URLs.
+$headMeta = $meta ?? seo_meta([
     'title' =>
         ($pageTitle ?? $company) .
         ' | Scientific Solutions for a Better World'
-]) ?>
-
+]);
+echo preg_replace('~<link\b[^>]*\bhreflang=[^>]*>~i', '', $headMeta);
+if (isset($shippingHindi)) {
+    foreach (['en'=>'shipping.php','hi'=>'shipping-hi.php','x-default'=>'shipping.php'] as $locale=>$path) {
+        echo '<link rel="alternate" hreflang="'.$locale.'" href="'.e(SITE_URL.'/'.$path).'">'.PHP_EOL;
+    }
+}
+?>
 
 <link
     rel="icon"
@@ -98,7 +106,7 @@ if ($homeCss && !preg_match('~url\s*\(|@import|</style~i', $homeCss)): ?>
 <link rel="stylesheet" href="<?= SITE_URL ?>/assets/css/style.css?v=<?= is_file($stylePath) ? filemtime($stylePath) : 0 ?>">
 <?php endif; ?>
 
-<script defer src="<?= SITE_URL ?>/assets/js/catalogue.js"></script>
+<script defer src="<?= SITE_URL ?>/assets/js/catalogue.js?v=2"></script>
 <style>
 .header-search{position:relative} #matches{position:absolute;top:100%;left:0;width:100%;background:white;box-shadow:0 8px 24px #08274433;z-index:2000;max-height:45vh;overflow:auto}
 #matches a{display:block;padding:10px;color:#082744} #matches a:hover,#matches [aria-selected=true]{background:#e9f5ff}

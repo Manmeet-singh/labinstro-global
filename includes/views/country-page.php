@@ -50,6 +50,13 @@ require ROOT_PATH . '/includes/header.php';
 <section class="section">
   <div class="container prose">
     <?= $country['full_content'] ?>
+    <h2>Request an export quote for <?= e($country['name']) ?></h2>
+    <p>Include the product codes, quantities and destination city or port in <?= e($country['name']) ?>.
+    <?php if (!empty($country['currency_preference'])): ?>
+    Ask whether pricing in <?= e($country['currency_preference']) ?> is available.
+    <?php endif; ?>
+    Confirm local import requirements with your customs broker before ordering.</p>
+    <a href="<?= SITE_URL ?>/shipping.php">Review packing, freight and customs information</a>
     <?php if ($ccPages): ?>
     <h2>Category pages for <?= e($country['name']) ?></h2>
     <div class="flag-list">

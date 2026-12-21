@@ -23,13 +23,10 @@ deployment:
           if test -f "$live" && cmp -s "$file" "$live"; then
             continue
           fi
-          case "$file" in
-            admin/layout-start.php) if test -f "$live" && echo "53eb7bf25e5856900e6214dd33118a3528cf09efb442f9358010379d661ed7f4  $live" | sha256sum -c --status; then continue; fi ;;
-            admin/website-audit.php) if test -f "$live" && echo "2ec1066bf1e7909f858b012d428ce57dfd742846ccc211ef121bb43086ecc167  $live" | sha256sum -c --status; then continue; fi ;;
-            product.php) if test -f "$live" && echo "3870709c63bb62268599b959cf0da70268a605d7acd9f716d1e133533f543d19  $live" | sha256sum -c --status; then continue; fi ;;
-            sitemap.php) if test -f "$live" && echo "62cccee557ac5c59c0174eac9989dc410cfbf7d70308bd35ed66da206ef10414  $live" | sha256sum -c --status; then continue; fi ;;
-            assets/js/catalogue.js) if test -f "$live" && echo "2b477ed1c525c38a37bd2d439ab284efbc693aaf2cdec43d2355d90099893114  $live" | sha256sum -c --status; then continue; fi ;;
-          esac
+          if test -f "$live"; then
+            digest=$(sha256sum < "$live" | cut -d' ' -f1)
+            if grep -Fxq "$file $digest" deploy/catalogue-previous.txt; then continue; fi
+          fi
           if test "$old" = new; then
             test ! -e "$live" || { echo "Conflict: $file"; return 1; }
           else

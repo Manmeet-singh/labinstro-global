@@ -23,6 +23,7 @@ $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
 
 $xml .= url_el(SITE_URL . '/', 'daily', '1.0');
 $xml .= url_el(SITE_URL . "/shipping.php");
+$xml .= url_el(SITE_URL . "/shipping-hi.php");
 
 foreach (db_all("SELECT slug FROM pages WHERE is_active=1 AND robots LIKE 'index%'") as $r) {
     $xml .= url_el(SITE_URL . '/' . $r['slug'] . '/');
