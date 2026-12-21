@@ -98,6 +98,12 @@ if ($homeCss && !preg_match('~url\s*\(|@import|</style~i', $homeCss)): ?>
 <link rel="stylesheet" href="<?= SITE_URL ?>/assets/css/style.css?v=<?= is_file($stylePath) ? filemtime($stylePath) : 0 ?>">
 <?php endif; ?>
 
+<script defer src="<?= SITE_URL ?>/assets/js/catalogue.js"></script>
+<style>
+.header-search{position:relative} #matches{position:absolute;top:100%;left:0;width:100%;background:white;box-shadow:0 8px 24px #08274433;z-index:2000;max-height:45vh;overflow:auto}
+#matches a{display:block;padding:10px;color:#082744} #matches a:hover,#matches [aria-selected=true]{background:#e9f5ff}
+@media(max-width:1024px){.header-bar .tagline{display:none}.header-main__inner{flex-wrap:wrap}.header-main form.header-search{display:flex;order:9;flex:1 0 100%;max-width:none}.header-search input{min-width:0}}
+</style>
 <?= analytics_head() ?>
 
 <?= organization_schema() ?>
@@ -205,6 +211,7 @@ endif;
 
     <div class="container header-bar__inner">
 
+        <div style="display:flex;align-items:center;gap:10px"><a href="<?= SITE_URL ?>/shipping.php">Shipping</a><select id="site-language" aria-label="Language" style="color:#082744;padding:3px"><option value="en">English</option><option value="hi">हिन्दी</option></select></div>
         <p class="tagline">
             Scientific Solutions for a Better World
         </p>

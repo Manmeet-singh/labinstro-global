@@ -8,7 +8,7 @@ deployment:
       site="$HOME/labinstroglobal.com"
       list=deploy/catalogue-files.txt
       test -s "$list"
-      for dir in "$site" "$site/admin" "$site/includes" "$site/includes/views"; do
+      for dir in "$site/assets" "$site/assets/js" "$site" "$site/admin" "$site/includes" "$site/includes/views"; do
         test -d "$dir"
         test ! -L "$dir"
       done
@@ -23,6 +23,12 @@ deployment:
           if test -f "$live" && cmp -s "$file" "$live"; then
             continue
           fi
+          case "$file" in
+            admin/layout-start.php) if test -f "$live" && echo "53eb7bf25e5856900e6214dd33118a3528cf09efb442f9358010379d661ed7f4  $live" | sha256sum -c --status; then continue; fi ;;
+            admin/website-audit.php) if test -f "$live" && echo "2ec1066bf1e7909f858b012d428ce57dfd742846ccc211ef121bb43086ecc167  $live" | sha256sum -c --status; then continue; fi ;;
+            product.php) if test -f "$live" && echo "3870709c63bb62268599b959cf0da70268a605d7acd9f716d1e133533f543d19  $live" | sha256sum -c --status; then continue; fi ;;
+            sitemap.php) if test -f "$live" && echo "62cccee557ac5c59c0174eac9989dc410cfbf7d70308bd35ed66da206ef10414  $live" | sha256sum -c --status; then continue; fi ;;
+          esac
           if test "$old" = new; then
             test ! -e "$live" || { echo "Conflict: $file"; return 1; }
           else
@@ -48,7 +54,7 @@ deployment:
       while read -r file old; do
         live="$site/$file"
         if test -f "$backup/staged/$file"; then
-          if test "$old" = new; then
+          if test ! -f "$backup/original/$file"; then
             ln -T "$backup/staged/$file" "$live"
           else
             cmp "$backup/original/$file" "$live"

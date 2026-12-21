@@ -88,6 +88,61 @@ require __DIR__.'/layout-start.php';
 .audit table{width:100%;min-width:550px}.audit p{line-height:1.5}.audit h2{font-size:20px}
 </style>
 <div class="audit">
+<section>
+<h2>Automatic checks on page load</h2>
+<p>XML sitemap · <span id="xml-result" role="status">Checking…</span></p>
+<p>Google Analytics · <span id="ga-result" data-ga="<?= e(setting('ga4_id')) ?>" data-gtm="<?= e(setting('gtm_id')) ?>" role="status">Checking…</span></p>
+<small>Checks sitemap structure and homepage markup. Use GA4 Realtime to confirm event delivery.</small>
+</section>
+<script>
+(() => {
+  async function check(id,path,verify) {
+    const result = document.getElementById(id);
+    try {
+      const response = await fetch(path,{cache:'no-store',signal:AbortSignal.timeout(20000)});
+      if (!response.ok) throw Error('HTTP '+response.status);
+      result.textContent = verify(await response.text(),result.dataset);
+    } catch (err) {
+      result.textContent = 'Check failed · '+err.message;
+    }
+  }
+  check('xml-result','../sitemap.xml',text => {
+    const root = new DOMParser().parseFromString(text,'application/xml').documentElement;
+    const ns = 'http://www.sitemaps.org/schemas/sitemap/0.9';
+    if (root.localName !== 'urlset' || root.namespaceURI !== ns || !root.childElementCount)
+      throw Error('Expected a nonempty sitemap urlset');
+    if (root.childElementCount > 50000 || new Blob([text]).size > 52428800)
+      throw Error('Split this sitemap into smaller files');
+    const seen = new Set();
+    let invalid = 0, duplicates = 0;
+    for (const row of root.children) {
+      const loc = row.getElementsByTagNameNS(ns,'loc');
+      try {
+        if (row.localName !== 'url' || row.namespaceURI !== ns || loc.length !== 1 || loc[0].parentNode !== row) throw Error();
+        const value = loc[0].textContent.trim();
+        const url = new URL(value);
+        if (url.origin !== location.origin || url.hash || value.length >= 2048 || /\s/.test(value)) throw Error();
+        if (seen.has(url.href)) duplicates++;
+        seen.add(url.href);
+      } catch { invalid++; }
+    }
+    if (invalid || duplicates) return 'Review · '+invalid+' invalid entries, '+duplicates+' duplicates';
+    if (!seen.has(new URL('../',location.href).href)) return 'Homepage missing';
+    return 'Passed · '+seen.size+' unique URLs';
+  });
+  check('ga-result','../',(text,{ga,gtm}) => {
+    if (!ga) {
+      if (!gtm) return 'GA4 and Tag Manager IDs are empty';
+      return /^GTM-[A-Z0-9]+$/.test(gtm) && text.includes('gtm.js') && text.includes(gtm)
+        ? 'Tag Manager found. Verify GA4 inside the container.' : 'Check Tag Manager ID and homepage snippet';
+    }
+    if (!/^G-[A-Z0-9]+$/.test(ga)) return 'Invalid GA4 measurement ID format';
+    if (!text.includes('https://www.googletagmanager.com/gtag/js?id='+ga+'"') || !text.includes('gtag("config","'+ga+'")'))
+      return 'GA4 loader or configuration missing for '+ga;
+    return 'GA4 tag found · '+ga+(gtm ? ' · Check for duplicate tracking via Tag Manager' : '');
+  });
+})();
+</script>
 <p><b><?= $total ?> active products</b> · Select a check to review products. Counts can overlap. SEO and ALT checks show blank fields even when the site displays fallback text.</p>
 <div class="tiles">
 <?php foreach ($checks as $k=>$label): ?><a aria-current="<?= $filter===$k?'true':'false' ?>" href="?issue=<?= e($k) ?>"><strong><?= $counts[$k] ?></strong><?= e($label) ?></a><?php endforeach; ?>

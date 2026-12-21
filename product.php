@@ -524,6 +524,7 @@ require __DIR__ . '/includes/header.php';
                 >
                     Request Price
                 </a>
+                <a class="btn btn-outline" href="<?= SITE_URL ?>/shipping.php">International shipping</a>
 
 
                 <?php if (preg_match('~^https://wa.me/[0-9]{7,15}[?]~',$wa)): ?>
