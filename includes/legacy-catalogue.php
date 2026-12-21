@@ -32,6 +32,11 @@ function redirect_legacy_catalogue(string $source): void
         'products/solvent-recovery-assembly-50-ml-round-bottom-flask-recovery-bend-jacketed-coil-condenser-and-receiver-adapter-ligli1-29' => ['product/solvent-recovery-assembly-50-ml-round-bottom-flask-recovery-bend-jacketed-coil-condenser-and-receiver-adapter-ligli1-29', ''],
         'products/squibb-shape-separating-funnel-glass-stop-cock-liglc1-01' => ['product/squibb-shape-separating-funnel-glass-stop-cock', 'liglc1-01'],
     ];
+    // Only the literal template instruction may be removed from a product URL.
+    $source = rawurldecode($source);
+    if (preg_match('~^product/([a-z0-9-]+)/To be set to the final published HTTPS product page URL\.$~iD', $source, $m)) {
+        $routes[$source] = ['product/'.public_product_slug(strtolower($m[1])), ''];
+    }
     if (!isset($routes[$source])) return;
     [$target,$sku] = $routes[$source];
     [$parent,$leaf] = explode('/', $target);

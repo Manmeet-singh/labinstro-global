@@ -44,6 +44,15 @@ if (isset($aliases['stored'][$publicSlug])) {
     $p['canonical_url'] = $target;
 }
 
+// Imported instructions must never become relative canonical, OG or schema URLs.
+$canonical = trim((string)$p['canonical_url']);
+if (!filter_var($canonical, FILTER_VALIDATE_URL)
+    || !in_array(strtolower((string)parse_url($canonical, PHP_URL_SCHEME)), ['http','https'], true)
+    || stripos(rawurldecode($canonical), 'To be set to the final published HTTPS product page URL') !== false) {
+    $canonical = rtrim(SITE_URL, '/').'/product/'.$p['slug'].'/';
+}
+$p['canonical_url'] = $canonical;
+
 $gallery = db_all(
     'SELECT * FROM product_images WHERE product_id=? ORDER BY sort_order',
     [(int)$p['id']]
