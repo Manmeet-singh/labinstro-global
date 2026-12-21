@@ -94,6 +94,9 @@ function nav_active(string $file): string
 
 
     <div class="grp">Leads</div>
+    <?php if (($admin["role"]??"")==="superadmin"): ?>
+    <a class="<?= nav_active("affiliates.php") ?>" href="affiliates.php">Affiliate partners</a>
+    <?php endif; ?>
 
     <a
       class="<?= nav_active('rfqs.php') || nav_active('rfq-view.php') ? 'active' : '' ?>"

@@ -529,6 +529,8 @@ document.addEventListener('DOMContentLoaded', function () {
 </li>
 
 
+<li><a href="<?= SITE_URL ?>/affiliate.php">Affiliate partners</a></li>
+
 <li>
     <a href="<?= SITE_URL ?>/distributor.php">
         Become a Distributor

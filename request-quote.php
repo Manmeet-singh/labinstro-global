@@ -4,6 +4,8 @@ require_once __DIR__ . '/includes/functions.php';
 require_once __DIR__ . '/includes/seo-functions.php';
 
 init_request();
+require_once __DIR__.'/includes/affiliate.php';
+if ($_SERVER['REQUEST_METHOD']==='GET') affiliate_capture();
 $prefill = (int)get('product');
 if ($prefill && $_SERVER['REQUEST_METHOD']==='GET' && !isset(rfq_basket()[$prefill])) {
     rfq_add($prefill, 1);
@@ -47,6 +49,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $rfqId, null, post('product_details'), '', max(1, (int)post('quantity', '1')), 'Free-text line'
                 ]);
             }
+            affiliate_attach($rfqId,$email);
             db()->commit();
         } catch (Throwable $error) {
             if (db()->inTransaction()) db()->rollBack();
