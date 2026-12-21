@@ -1,40 +1,21 @@
 ---
-# Image-only release. The deferred full release is in deploy/full-release.yml.
+# Product magnifier only. Do not deploy the deferred admin changes.
 deployment:
   tasks:
     - |
       set -eu
       cd "$HOME/repositories/labinstro-global"
-      site="$HOME/labinstroglobal.com"
-      test -d "$site/admin"
-      test ! -L "$site/admin"
-      test -f "$site/includes/auth.php"
-      test -f "$site/includes/functions.php"
-      source_file=admin/category-images.php
-      target="$site/$source_file"
-      test ! -L "$target"
-      if test -e "$target"; then
-        test -f "$target"
-        cmp "$source_file" "$target"
-      else
-        stage=$(mktemp "$site/admin/.category-images.XXXXXXXX.php")
-        trap 'unlink "$stage"' EXIT
-        install -m 644 "$source_file" "$stage"
-        cmp "$source_file" "$stage"
-        ln -T "$stage" "$target"
-      fi
-      cmp "$source_file" "$target"
-      menu=admin/layout-start.php
-      live="$site/$menu"
+      file=assets/js/main.js
+      live="$HOME/labinstroglobal.com/$file"
       test -f "$live"
       test ! -L "$live"
-      if ! cmp -s "$menu" "$live"; then
-        echo "583e57bbce9cbe08df19bb46ca8919bf5ac721662ae9a0afdd16fd38f6205a01  $live" | sha256sum -c -
-        backup=$(mktemp -d "$HOME/labinstro-menu.XXXXXXXX")
-        cp "$live" "$backup/layout-start.php"
-        echo "Menu backup saved in $backup"
-        install -m 644 "$menu" "$backup/new.php"
-        cmp "$live" "$backup/layout-start.php"
-        mv -f "$backup/new.php" "$live"
+      if ! cmp -s "$file" "$live"; then
+        echo "fefb301b13b6b38148e75ecae8ae1568bdad6a14439666a08aaf83e0193a8d32  $live" | sha256sum -c -
+        backup=$(mktemp -d "$HOME/labinstro-zoom.XXXXXXXX")
+        cp "$live" "$backup/main.js"
+        echo "Backup saved in $backup"
+        install -m 644 "$file" "$backup/new.js"
+        cmp "$live" "$backup/main.js"
+        mv -f "$backup/new.js" "$live"
       fi
-      cmp "$menu" "$live"
+      cmp "$file" "$live"
