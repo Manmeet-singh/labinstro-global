@@ -1,3 +1,4 @@
+includes/catalogue-connection.php new
 includes/legacy-catalogue.php new
 includes/product-aliases.php new
 includes/functions.php 2d0ce565c6412a997c14d595cfd2c34fdd5eaca20aad8bbfaca4c776048ce226
@@ -20,3 +21,4 @@ includes/header.php 7fe0004cd535e32681d87e2d4d9870657bd642d4489a7a2b1e17de5b7eba
 shipping-hi.php new
 llms.txt new
 route.php 634bb75a523968bab3bfd655d6bf42d937129d7fd2554bb13f9b69331f4aa783
+includes/views/category-page.php b7e1d39ca8695f7a244376ac290d8414eeb74d04c140b45a6aba600a02730f41

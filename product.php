@@ -4,6 +4,17 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/functions.php';
 require_once __DIR__ . '/includes/seo-functions.php';
 
+require_once __DIR__.'/includes/catalogue-connection.php';
+if (in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET','HEAD'], true) && !catalogue_connect('db')) {
+    error_log('Product page unavailable: MySQL connection limit (1040), slug=' .
+        substr(rawurlencode(get('slug')),0,220));
+    http_response_code(503);
+    header('Retry-After: 120');
+    header('Cache-Control: no-store');
+    header('Content-Type: text/plain; charset=utf-8');
+    exit('The catalogue is temporarily busy. Please try again in two minutes.');
+}
+
 $requestedSlug = get('slug');
 $aliases = product_aliases();
 $publicSlug = $aliases['public'][$requestedSlug] ?? $requestedSlug;
