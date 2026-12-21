@@ -36,8 +36,25 @@ function db_one(string $sql, array $params = []): ?array
 
 function db_exec(string $sql, array $params = []): int
 {
+    $track = in_array(strtolower($_SERVER['HTTP_HOST'] ?? ''), ['www.labinstroglobal.com','labinstroglobal.com'], true)
+        && preg_match('/^\s*(INSERT INTO|UPDATE|DELETE FROM)\s+products\b/i', $sql, $match);
+    $id = 0;
+    $before = null;
+    if ($track) {
+        require_once __DIR__.'/indexnow.php';
+        if (strtoupper($match[1]) !== 'INSERT INTO') {
+            $track = preg_match('/\bWHERE\s+id\s*=\s*\?\s*$/i', $sql);
+            if ($track) {
+                $id = (int)end($params);
+                $before = indexnow_product_url($id);
+            }
+        }
+    }
     $st = db()->prepare($sql);
     $st->execute($params);
+    if ($track && $st->rowCount() > 0) {
+        indexnow_queue($id ?: (int)db()->lastInsertId(), $before);
+    }
     return $st->rowCount();
 }
 

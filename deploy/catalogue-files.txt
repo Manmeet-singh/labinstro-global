@@ -1,3 +1,5 @@
+073e79f569054d838d2c27c69e68826a.txt new
+includes/indexnow.php new
 includes/partner-account.php new
 includes/partner-tools.php new
 admin/index-baseline.php new
