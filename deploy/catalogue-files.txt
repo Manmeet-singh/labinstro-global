@@ -22,3 +22,6 @@ shipping-hi.php new
 llms.txt new
 route.php 634bb75a523968bab3bfd655d6bf42d937129d7fd2554bb13f9b69331f4aa783
 includes/views/category-page.php b7e1d39ca8695f7a244376ac290d8414eeb74d04c140b45a6aba600a02730f41
+includes/affiliate.php new
+affiliate.php new
+admin/affiliates.php new
