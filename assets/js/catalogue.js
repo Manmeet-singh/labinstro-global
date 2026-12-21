@@ -34,7 +34,58 @@
     }
   }
   try { if (localStorage.getItem('catalogLanguage') === 'hi') language.value = 'hi'; } catch {}
+  // Only share the public path after a visitor explicitly opens the translation.
+  const codes = `af sq am ar hy as ay az bm eu be bn bho bs bg ca ceb ny zh-CN zh-TW
+    co hr cs da dv doi nl eo et ee tl fi fr fy gl ka de el gn gu ht ha haw he hi
+    hmn hu is ig ilo id ga it ja jv kn kk km rw gom ko kri ku ckb ky lo la lv ln
+    lt lg lb mk mai mg ms ml mt mi mr mni-Mtei lus mn my ne no or om ps fa pl pt
+    pa qu ro ru sm sa gd nso sr st sn sd si sk sl so es su sw sv tg ta tt te th
+    ti ts tr tk ak uk ur ug uz vi cy xh yi yo zu`.split(/\s+/);
+  const more = new Option('More languages…', 'more');
+  language.add(more);
+  language.style.maxWidth = '9rem';
+  let currentLanguage = language.value;
+  const dialog = document.createElement('dialog');
+  dialog.setAttribute('aria-labelledby','world-title');
+  dialog.style.cssText = 'width:min(420px,92vw);box-sizing:border-box;border:1px solid #cadbea;border-radius:14px;padding:24px;color:#082744';
+  dialog.innerHTML = `
+    <h2 id="world-title">Translate this page</h2>
+    <label for="world-language">Choose a language</label>
+    <select id="world-language" style="display:block;width:100%;padding:10px;margin:10px 0"></select>
+    <p>Google Translate opens the public page in a new tab. Check technical details in English and use the original website for enquiries.</p>
+    <a class="btn btn-primary" target="_blank" rel="noopener noreferrer">Open Google Translate ↗</a>
+    <form method="dialog" style="margin-top:14px"><button class="btn" type="submit">Cancel</button></form>`;
+  document.body.append(dialog);
+  const target = dialog.querySelector('select');
+  const link = dialog.querySelector('a');
+  const names = typeof Intl.DisplayNames === 'function' && new Intl.DisplayNames(['en'],{type:'language'});
+  const options = codes.map(code => {
+    let label = names ? names.of(code) : code;
+    try {
+      const native = new Intl.DisplayNames([code],{type:'language'}).of(code);
+      if (native !== label && native !== code) label += ' · '+native;
+    } catch { /* Older browsers can display the fallback language code. */ }
+    return new Option(label,code);
+  });
+  target.append(...options.sort((a,b) => a.text.localeCompare(b.text,'en')));
+  target.value = 'ar';
+  function updateLink() {
+    const url = new URL('https://translate.google.com/translate');
+    url.searchParams.set('sl','en');
+    url.searchParams.set('tl',target.value);
+    url.searchParams.set('u',location.origin + location.pathname);
+    link.href = url.href;
+  }
+  target.onchange = updateLink;
+  link.onclick = () => dialog.close();
   language.onchange = () => {
+    if (language.value === 'more') {
+      language.value = currentLanguage;
+      updateLink();
+      dialog.showModal();
+      return;
+    }
+    currentLanguage = language.value;
     translate();
     try { localStorage.setItem('catalogLanguage', language.value); } catch {}
   };
