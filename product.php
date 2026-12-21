@@ -4,7 +4,10 @@ declare(strict_types=1);
 require_once __DIR__ . '/includes/functions.php';
 require_once __DIR__ . '/includes/seo-functions.php';
 
-$slug = get('slug');
+$requestedSlug = get('slug');
+$aliases = product_aliases();
+$publicSlug = $aliases['public'][$requestedSlug] ?? $requestedSlug;
+$slug = $aliases['stored'][$publicSlug] ?? $publicSlug;
 
 $p = db_one(
     'SELECT
@@ -25,6 +28,18 @@ $p = db_one(
 
 if (!$p) {
     render_404();
+}
+
+if (isset($aliases['stored'][$publicSlug])) {
+    $target = SITE_URL.'/product/'.$publicSlug.'/';
+    if ($requestedSlug !== $publicSlug) {
+        $query = $_GET;
+        unset($query['slug'], $query['_route']);
+        header('Location: '.$target.($query ? '?'.http_build_query($query) : ''), true, 301);
+        exit;
+    }
+    $p['slug'] = $publicSlug;
+    $p['canonical_url'] = $target;
 }
 
 $gallery = db_all(

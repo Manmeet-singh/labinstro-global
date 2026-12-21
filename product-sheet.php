@@ -32,14 +32,14 @@ th:first-child{width:20%}img{display:block;width:100%;height:175px;object-fit:co
 </style>
 <header><b>LABINSTRO GLOBAL</b><button onclick="window.print()">Print / Save as PDF</button></header>
 <h1><?= count($products)>1?'Product comparison':'Product data sheet' ?></h1>
-<nav><a href="./product/<?= e($first['slug']) ?>/">← Back to product</a> · In the print dialog, choose Save as PDF.</nav>
+<nav><a href="./product/<?= e(public_product_slug($first['slug'])) ?>/">← Back to product</a> · In the print dialog, choose Save as PDF.</nav>
 <?php if ($options): ?><form>
 <input type="hidden" name="id" value="<?= (int)$first['id'] ?>">
 <select name="compare" aria-label="Compare with"><option value="">Single product</option>
 <?php foreach ($options as $opt): ?><option value="<?= (int)$opt['id'] ?>" <?= $other===(int)$opt['id']?'selected':'' ?>><?= e($opt['name'].' · '.$opt['product_code']) ?></option><?php endforeach; ?>
 </select><button>Update comparison</button></form><?php endif; ?>
 <table><thead><tr><th>Product</th><?php foreach ($products as $p): ?>
-<th><a href="./product/<?= e($p['slug']) ?>/"><?= e($p['name']) ?></a>
+<th><a href="./product/<?= e(public_product_slug($p['slug'])) ?>/"><?= e($p['name']) ?></a>
 <?php if (product_photo_available($p['main_image'])): ?><img src="<?= e(media_url($p['main_image'])) ?>" alt="<?= e($p['name']) ?>"><?php endif; ?></th>
 <?php endforeach; ?></tr></thead><tbody>
 <?php foreach ($fields as $k=>$label):

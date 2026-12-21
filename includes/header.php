@@ -430,7 +430,7 @@ endif;
 <?php endforeach; ?>
 <?php elseif(!empty($sub['products'])): ?>
 <?php foreach(array_slice($sub['products'], 0, 10) as $product): ?>
-<a class="mega-pro-subsub" href="<?= SITE_URL ?>/product/<?= e($product['slug']) ?>/"><span><?= e($product['name']) ?></span><span class="mega-arrow">›</span></a>
+<a class="mega-pro-subsub" href="<?= SITE_URL ?>/product/<?= e(public_product_slug($product['slug'])) ?>/"><span><?= e($product['name']) ?></span><span class="mega-arrow">›</span></a>
 <?php endforeach; ?>
 <?php else: ?>
 <p class="mega-pro-empty">No products available in <?= e($sub['name']) ?>.</p>

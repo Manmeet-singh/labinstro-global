@@ -1,0 +1,24 @@
+<?php
+declare(strict_types=1);
+
+// Exact historical paths from the 2026-12-21 sitemap. Do not redirect arbitrary prefixes.
+return [
+    'blaines-air-permeability-apparatus-key-features-one-per-line-accurate-determination-of-cement-fineness-robust-and-corrosion-resistant-construction-easy-operation-and-maintenance-designed-in-accordance-with-standard-cemen' => 'blaines-air-permeability-apparatus',
+    'briquette-mould-single-key-features-one-per-line-precision-machined-mould-for-accurate-specimen-preparation-durable-and-corrosion-resistant-gunmetal-construction-easy-handling-and-cleaning-ensures-uniform-briquette-dimen' => 'briquette-mould-single',
+    'cement-sampler-key-features-one-per-line-ensures-representative-and-reliable-cement-sampling-durable-and-corrosion-resistant-construction-easy-to-operate-and-handle-suitable-for-routine-quality-control-inspections-design' => 'cement-sampler',
+    'flexure-testing-machine-concrete-key-features-one-per-line-lightweight-yet-robust-high-strength-frame-double-acting-hydraulic-pump-for-smooth-load-application-self-aligning-roller-assembly-for-accurate-specimen-positioni' => 'flexure-testing-machine-concrete',
+    'flexure-testing-machine-motorised-key-features-one-per-line-motorised-operation-for-smooth-and-uniform-loading-controlled-loading-rate-as-per-testing-requirements-precision-roller-arrangement-for-accurate-flexural-testin' => 'flexure-testing-machine-motorised',
+    'flow-table-key-features-one-per-line-accurate-determination-of-mortar-and-concrete-flow-heavy-duty-polished-steel-table-surface-precision-machined-brass-mould-cam-operated-mechanism-ensures-uniform-drop-height-durable-an' => 'flow-table',
+    'flow-table-motorised-key-features-one-per-line-motorised-operation-for-consistent-and-repeatable-results-precision-machined-solid-brass-table-top-heavy-duty-cast-iron-stand-for-maximum-stability-hardened-steel-cam-mechan' => 'flow-table-motorised',
+    'gauging-trowel-key-features-one-per-line-high-quality-steel-blade-for-durability-and-long-service-life-smooth-straight-edges-for-accurate-mixing-and-finishing-ergonomically-designed-hardwood-handle-for-comfortable-grip-l' => 'gauging-trowel',
+    'gillmore-needle-apparatus-key-features-one-per-line-accurate-determination-of-cement-setting-time-rigid-and-stable-frame-construction-adjustable-support-assembly-for-ease-of-operation-precision-calibrated-needles-conform' => 'gillmore-needle-apparatus',
+    'laboratory-glassware-joint-clips-key-features-one-per-line-designed-for-securing-compatible-laboratory-glass-joints-helps-keep-assembled-joint-components-together-easy-to-fit-and-remove-useful-laboratory-glassware-access' => 'laboratory-glassware-joint-clips',
+    'multiple-adapters-two-parallel-one-45-ligla3-05-key-features-one-per-line-three-neck-arrangement-two-parallel-necks-additional-45-degree-neck-multiple-laboratory-connections-compatible-joint-construction-suitable-for-com' => 'multiple-adapters-two-parallel-one-45-ligla3-05',
+    'delivery-adapters-long-stem-ligla3-07-key-features-one-per-line-long-stem-delivery-design-approx-200-mm-length-compatible-laboratory-joint-multiple-socket-sizes-suitable-for-liquid-vapour-delivery-setups-reusable-glass-c' => 'delivery-adapters-long-stem-ligla3-07',
+    'receiver-adapters-straight-ligla3-08-key-features-one-per-line-straight-receiver-configuration-compatible-laboratory-connection-multiple-socket-sizes-simple-apparatus-integration-reusable-glass-component-for-laboratory-r' => 'receiver-adapters-straight-ligla3-08',
+    'receiver-adapters-bend-with-vent-ligla3-09-key-features-one-per-line-bent-receiver-design-integrated-vent-socket-cone-joint-connection-multiple-size-combinations-suitable-for-laboratory-assemblies-reusable-scientific-gla' => 'receiver-adapters-bend-with-vent-ligla3-09',
+    'receiver-adapters-bend-vacuum-ligla3-11-key-features-one-per-line-bent-receiver-configuration-vacuum-connection-socket-cone-compatibility-multiple-joint-sizes-for-laboratory-vacuum-setups-reusable-scientific-glass-compon' => 'receiver-adapters-bend-vacuum-ligla3-11',
+    'receiver-adapters-plain-bend-ligla3-14-key-features-one-per-line-plain-bend-configuration-receiver-connection-compatible-socket-cone-joints-multiple-sizes-reusable-laboratory-glass-component-suitable-for-distillation-app' => 'receiver-adapters-plain-bend-ligla3-14',
+    'claisen-heads-sloping-2xb14-ligla3-18-key-features-one-per-line-sloping-claisen-head-design-two-b14-sockets-multiple-connection-points-compatible-laboratory-joints-for-distillation-reaction-apparatus-reusable-glass-compo' => 'claisen-heads-sloping-2xb14-ligla3-18',
+    'u-tube-two-sockets-ligla3-28-key-features-one-per-line-u-shaped-glass-tube-two-socket-connections-compatible-laboratory-joints-reusable-scientific-glass-component-compact-connection-arrangement-laboratory-apparatus-use' => 'u-tube-two-sockets-ligla3-28',
+];

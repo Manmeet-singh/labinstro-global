@@ -147,9 +147,53 @@ function slugify(string $text): string
     return trim($text, '-') ?: 'item';
 }
 
+// Keep stored slugs intact. Only publish an alias when exactly one active
+// product owns the pair and its category still exists.
+function product_aliases(): array
+{
+    static $aliases = null;
+    if ($aliases !== null) return $aliases;
+    $map = require __DIR__.'/product-aliases.php';
+    $keys = array_merge(array_keys($map),array_values($map));
+    $slots = implode(',',array_fill(0,count($keys),'?'));
+    $owners = [];
+    foreach (db_all("SELECT p.id,p.slug,p.is_active,c.id AS category_exists
+        FROM products p LEFT JOIN categories c ON c.id=p.category_id
+        WHERE p.slug IN ($slots)", $keys) as $row) {
+        $owners[strtolower($row['slug'])][] = $row;
+    }
+    $aliases = ['public'=>[], 'stored'=>[], 'owner'=>[]];
+    foreach ($map as $old=>$short) {
+        $matches = array_merge($owners[$old] ?? [],$owners[$short] ?? []);
+        if (count($matches)!==1) continue;
+        $row = $matches[0];
+        $aliases['owner'][$short] = (int)$row['id'];
+        if (!$row['is_active'] || !$row['category_exists']) continue;
+        $aliases['public'][$old] = $short;
+        $aliases['stored'][$short] = $row['slug'];
+    }
+    return $aliases;
+}
+
+function public_product_slug(string $slug): string
+{
+    if (!str_contains($slug,'-key-features-one-per-line')) return $slug;
+    return product_aliases()['public'][$slug] ?? $slug;
+}
+
+function public_product_rows(array $rows): array
+{
+    foreach ($rows as &$row) $row['slug'] = public_product_slug($row['slug']);
+    return $rows;
+}
+
 function unique_slug(string $table, string $slug, ?int $ignoreId = null, string $col = 'slug'): string
 {
     $base = slugify($slug);
+    $productSlug = $table === 'products' && $col === 'slug';
+    if ($productSlug) {
+        $base = preg_replace('/(?:^|-)key-features-one-per-line(?:-.*)?$/', '', $base) ?: 'item';
+    }
     $try = $base;
     $i = 2;
     while (true) {
@@ -159,7 +203,8 @@ function unique_slug(string $table, string $slug, ?int $ignoreId = null, string 
             $sql .= ' AND id <> ?';
             $params[] = $ignoreId;
         }
-        if (!db_one($sql, $params)) {
+        $owner = $productSlug ? (product_aliases()['owner'][$try] ?? null) : null;
+        if ((!$owner || $owner === $ignoreId) && !db_one($sql, $params)) {
             return $try;
         }
         $try = $base . '-' . $i++;
@@ -305,7 +350,7 @@ function rfq_add(int $productId, int $qty = 1): void
             'id' => (int)$p['id'],
             'name' => $p['name'],
             'product_code' => $p['product_code'],
-            'slug' => $p['slug'],
+            'slug' => public_product_slug($p['slug']),
             'image' => $p['main_image'],
             'qty' => max(1, $qty),
         ];
@@ -587,7 +632,7 @@ function product_card(array $p): string
 {
     $img = listing_photo($p['main_image'] ?? '');
     $alt = e(trim((string)$p['image_alt']) ?: $p['name']);
-    $url = SITE_URL . '/product/' . e($p['slug']) . '/';
+    $url = SITE_URL . '/product/' . e(public_product_slug($p['slug'])) . '/';
     return '<article class="product-card">'
         . '<a class="product-card__img" href="' . $url . '"><img src="' . e($img) . '" alt="' . $alt . '" loading="lazy" decoding="async" width="480" height="360"></a>'
         . '<div class="product-card__body">'

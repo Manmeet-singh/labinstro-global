@@ -5,7 +5,7 @@ require_admin();
 header('Cache-Control: no-store');
 if (isset($_GET['links_after'])) {
     header('Content-Type: application/json');
-    echo json_encode(db_all('SELECT id,name,slug FROM products WHERE is_active=1 AND id>? ORDER BY id LIMIT 20', [max(0,(int)get('links_after'))]));
+    echo json_encode(public_product_rows(db_all('SELECT id,name,slug FROM products WHERE is_active=1 AND id>? ORDER BY id LIMIT 20', [max(0,(int)get('links_after'))])));
     exit;
 }
 $adminTitle='Website Audit';
@@ -248,7 +248,7 @@ require __DIR__.'/layout-start.php';
 <tr><td><?= e($r['name']) ?><br><?= e($r['product_code']) ?></td>
 <td><?= e(implode(' · ',array_map(fn($key)=>$checks[$key],$issues))) ?></td>
 <td><a href="product-edit.php?id=<?= (int)$r['id'] ?>">Edit</a> · <a href="category-images.php?category=<?= (int)$r['category_id'] ?>&amp;sub=<?= (int)$r['subcategory_id'] ?>&amp;type=<?= (int)$r['sub_subcategory_id'] ?>">Images</a>
-<?php if (!in_array('link',$issues,true)): ?> · <a href="../product/<?= rawurlencode($r['slug']) ?>/" target="_blank" rel="noopener">View</a><?php endif; ?></td></tr>
+<?php if (!in_array('link',$issues,true)): ?> · <a href="../product/<?= rawurlencode(public_product_slug($r['slug'])) ?>/" target="_blank" rel="noopener">View</a><?php endif; ?></td></tr>
 <?php endforeach; ?></tbody></table>
 <?php endif; ?>
 <?php if ($page>1): ?><a href="?issue=<?= e($filter) ?>&amp;page=<?= $page-1 ?>">Previous</a><?php endif; ?>

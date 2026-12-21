@@ -54,7 +54,7 @@ foreach (db_all("SELECT t.slug, s.slug AS parent, c.slug AS category
 
 foreach (db_all("SELECT slug FROM products WHERE is_active=1 AND robots LIKE 'index%'") as $r) {
     $xml .= url_el(
-        SITE_URL . '/product/' . $r['slug'] . '/',
+        SITE_URL . '/product/' . public_product_slug($r['slug']) . '/',
         'weekly',
         '0.8'
     );
