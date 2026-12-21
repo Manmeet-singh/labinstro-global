@@ -7,6 +7,8 @@ declare(strict_types=1);
 /** @var string $bodyClass */
 
 init_request();
+require_once __DIR__.'/partners.php';
+$partnerOffer=partner_intro();
 
 $navCats = categories_nav();
 
@@ -219,7 +221,7 @@ endif;
 
     <div class="container header-bar__inner">
 
-        <div style="display:flex;align-items:center;gap:10px"><a href="<?= SITE_URL ?>/shipping.php">Shipping</a><select id="site-language" aria-label="Language" style="color:#082744;padding:3px"><option value="en">English</option><option value="hi">हिन्दी</option></select></div>
+        <div style="display:flex;align-items:center;gap:10px"><a href="<?= SITE_URL ?>/shipping.php">Shipping</a><a href="<?= SITE_URL ?>/affiliate.php">Affiliates</a><select id="site-language" aria-label="Language" style="color:#082744;padding:3px"><option value="en">English</option><option value="hi">हिन्दी</option></select></div>
         <p class="tagline">
             Scientific Solutions for a Better World
         </p>
@@ -569,6 +571,17 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
 <main id="main">
+<?php if ($partnerOffer): ?>
+<form action="<?= SITE_URL ?>/affiliate.php" method="post" style="padding:16px;background:#edf6ff;text-align:center;color:#082b49">
+    <?= csrf_field() ?>
+    <input type="hidden" name="code" value="<?= e($partnerOffer['code']) ?>">
+    <input type="hidden" name="path" value="<?= e(parse_url($_SERVER['REQUEST_URI'],PHP_URL_PATH) ?: '/') ?>">
+    <p>Allow a 90-day referral cookie? The referring partner may earn a commission on your order.
+    You can remove the cookie on the <a href="<?= SITE_URL ?>/affiliate.php#terms">Affiliates page</a>.</p>
+    <button class="btn btn-primary" name="action" value="allow">Allow referral</button>
+    <button class="btn btn-outline" name="action" value="decline">Continue without tracking</button>
+</form>
+<?php endif; ?>
 
 
 <?php if ($crumbs): ?>

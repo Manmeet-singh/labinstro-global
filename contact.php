@@ -18,7 +18,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             source_url(), post('source_page', 'contact'), 'new'
         ]);
         require_once __DIR__.'/includes/enquiry-status.php';
-        notify_sales('Contact', (int)db_insert_id(), 'Contact inquiry from ' . $name, post('subject') . "\n" . $message . "\n" . $email);
+        $contactId=(int)db_insert_id();
+        require_once __DIR__.'/includes/partners.php';
+        partner_capture('Contact',$contactId,$email);
+        notify_sales('Contact', $contactId, 'Contact inquiry from ' . $name, post('subject') . "\n" . $message . "\n" . $email);
         $_SESSION['contact_saved'] = true;
         redirect(SITE_URL.'/contact.php');
     }

@@ -63,6 +63,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $lines[] = $item['qty'].' × '.$item['name'].' ('.$item['product_code'].')';
         }
         if (post('product_details')!=='') $lines[] = max(1,(int)post('quantity','1')).' × '.post('product_details');
+        require_once __DIR__.'/includes/partners.php';
+        partner_capture('RFQ',$rfqId,$email);
         notify_sales('RFQ', $rfqId, 'New RFQ '.$num,
             "RFQ $num from $name, $company, $country\n$email\n".implode("\n",$lines)."\n".post('message'));
         rfq_clear();

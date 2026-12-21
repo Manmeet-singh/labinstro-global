@@ -1,3 +1,6 @@
+includes/partners.php new
+affiliate.php new
+admin/affiliates.php new
 includes/catalogue-connection.php new
 includes/legacy-catalogue.php new
 includes/product-aliases.php new
