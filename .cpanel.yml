@@ -61,3 +61,6 @@ deployment:
         fi
         cmp "$file" "$live"
       done < "$list"
+      if test -f "$backup/staged/Labinstro-Dubai-Lab-Checklist.pdf" && test -f "$site/config/config.php"; then
+        php deploy/dubai-indexnow.php "$site" || echo 'Dubai search notification unavailable. Website files deployed.'
+      fi

@@ -9,6 +9,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && is_string($_GET['destination'] ?? nu
     $cityGuides = require __DIR__.'/includes/uae-cities.php';
     if (isset($cityGuides[$_GET['destination']])) {
         $deliveryHint = $cityGuides[$_GET['destination']]['name'].', UAE';
+        if ($_GET['destination'] === 'dubai') {
+            $deliveryHint = match ($_GET['handover'] ?? '') {
+                'campus' => 'Campus delivery, Dubai, UAE',
+                'jebel-ali' => 'Pickup at Jebel Ali, Dubai, UAE',
+                default => $deliveryHint,
+            };
+        }
     }
 }
 $prefill = (int)get('product');

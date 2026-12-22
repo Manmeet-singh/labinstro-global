@@ -14,6 +14,8 @@ return [
             'For a distributor collecting at Jebel Ali, specify the handover point. For campus delivery, give the district, receiving hours and unloading restrictions. Ask which delivery charges the quote covers.',
         ],
         'links' => [
+            'Laboratory equipment in the UAE' => '/uae/laboratory-equipment/',
+            'Scientific instruments in the UAE' => '/uae/scientific-instruments/',
             'Beakers and conical flasks' => '/laboratory-glassware/beakers-conical-flasks/',
             'Mobile storage trolleys' => '/lab-furniture/mobile-laboratory-furniture/mobile-storage-trolley/',
         ],

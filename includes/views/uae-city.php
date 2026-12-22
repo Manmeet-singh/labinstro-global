@@ -34,6 +34,15 @@ require ROOT_PATH . '/includes/header.php';
 </section>
 <section class="section">
   <div class="container prose">
+    <?php if ($parts[1] === 'dubai'): ?>
+    <h2>Buying lab equipment for Dubai?</h2>
+    <p><a href="<?= e(SITE_URL) ?>/Labinstro-Dubai-Lab-Checklist.pdf">Download the Dubai purchasing checklist (PDF)</a> to compare glassware, microscopes, furniture and freight costs.</p>
+    <p>Choose a delivery point to start your quote. You can edit it before sending.</p>
+    <div class="flag-list">
+      <a href="<?= e($quoteLink) ?>&amp;handover=campus">Quote for campus delivery</a>
+      <a href="<?= e($quoteLink) ?>&amp;handover=jebel-ali">Quote for Jebel Ali pickup</a>
+    </div>
+    <?php endif; ?>
     <h2><?= e($guide['task']) ?></h2>
     <ol>
       <?php foreach ($guide['steps'] as $step): ?>

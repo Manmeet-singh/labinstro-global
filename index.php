@@ -822,7 +822,7 @@ require __DIR__ . '/includes/header.php';
       <p>
         Choose your delivery destination for product guides and quotation details.
         <?php if ($showUae): ?>
-          <a href="<?= e(SITE_URL) ?>/uae/">Laboratory equipment for Dubai and the UAE</a>
+          <a href="<?= e(SITE_URL) ?>/uae/dubai/">Dubai lab equipment and purchasing checklist</a> · <a href="<?= e(SITE_URL) ?>/uae/">All UAE destinations</a>
         <?php endif; ?>
       </p>
 

@@ -1,3 +1,4 @@
+Labinstro-Dubai-Lab-Checklist.pdf new
 admin/visitor-world.svg new
 includes/visitor-location.php new
 privacy-choices.php new
