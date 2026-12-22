@@ -88,6 +88,11 @@ require __DIR__ . '/includes/header.php';
 <section class="section">
   <div class="container" style="max-width:860px">
     <?php if ($done): ?>
+      <script>
+        if (typeof window.gtag === 'function') {
+          window.gtag('event', 'generate_lead', {form_type: 'quote_request'});
+        }
+      </script>
       <div class="alert alert-success">
         <strong>RFQ received.</strong> Your reference is <strong><?= e($done) ?></strong>. Keep this number for follow-up with the export desk.
       </div>

@@ -46,6 +46,11 @@ require __DIR__ . '/includes/header.php';
   <div class="container split">
     <div>
       <?php if ($sent): ?>
+      <script>
+        if (typeof window.gtag === 'function') {
+          window.gtag('event', 'generate_lead', {form_type: 'contact'});
+        }
+      </script>
         <div class="alert alert-success">Thank you. Your inquiry has been recorded. The export desk will respond by email.</div>
       <?php else: ?>
       <form method="post">

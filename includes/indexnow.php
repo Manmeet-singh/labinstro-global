@@ -64,5 +64,12 @@ function indexnow_submit(array $urls): void
         @file_get_contents($endpoint, false, $context);
         $status = (int)(explode(' ', $http_response_header[0] ?? '')[1] ?? 0);
     }
+    $result = match ($status) {
+        200 => 'Received',
+        202 => 'Received, verification pending',
+        0 => 'Connection failed',
+        default => 'Submission failed',
+    };
+    save_setting('indexnow_last_result', gmdate('Y-m-d H:i').' UTC · '.count($urls).' URL(s) · '.$result.' (HTTP '.$status.')');
     if (!in_array($status, [200, 202], true)) error_log('IndexNow submission failed, HTTP '.$status);
 }

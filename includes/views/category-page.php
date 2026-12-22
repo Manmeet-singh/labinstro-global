@@ -194,6 +194,13 @@ if ($subcategory) {
 if ($pageNum > $pg['pages']) {
     render_404();
 }
+$guides = require ROOT_PATH . '/includes/catalogue-guides.php';
+$guide = $guides[substr($base, strlen(SITE_URL) + 1)] ?? null;
+if ($guide) {
+    $source = $subSubcategory ?? $subcategory ?? $category;
+    if (trim((string)($source['seo_title'] ?? '')) === '') $title = $guide[0];
+    if (trim((string)($source['meta_description'] ?? '')) === '') $desc = $guide[1];
+}
 if ($pageNum > 1) {
     $canonical = $base . '?page=' . $pageNum;
     $title .= ' | Page ' . $pageNum;
@@ -451,5 +458,14 @@ require ROOT_PATH . '/includes/header.php';
    FOOTER
 ========================================= */
 
+if ($guide && $pageNum === 1): ?>
+<section class="section section-muted">
+  <div class="container prose">
+    <h2>Choosing <?= e($h1) ?></h2>
+    <p><?= e($guide[2]) ?></p>
+    <a href="<?= e(SITE_URL) ?>/request-quote.php">Request a quotation for <?= e($h1) ?></a>
+  </div>
+</section>
+<?php endif;
 require ROOT_PATH . '/includes/footer.php';
 ?>

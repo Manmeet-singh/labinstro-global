@@ -106,6 +106,9 @@ require __DIR__.'/layout-start.php';
 <div class="audit">
 <section id="seo">
 <h2>SEO Manager</h2>
+<h3>Latest IndexNow submission</h3>
+<p><?= e(setting('indexnow_last_result', 'No response recorded yet. Check after the next published product change.')) ?></p>
+<p>Receipt confirms delivery only. Search engines decide whether to index each URL.</p>
 <p><a href="index-review.php">Indexing monitor and product variant review</a></p>
 <p id="bing-result" data-bing="<?= e(trim(setting('bing_verification',''))) ?>">Checking Bing verification tag…</p>
 <p><a href="https://www.bing.com/webmasters/" rel="noopener" target="_blank">Bing Webmaster Tools</a> · Import the verified Search Console property or save your Bing token in <a href="analytics.php">Analytics</a>. Check <a href="https://analytics.google.com/" target="_blank" rel="noopener">GA4 Realtime</a> to confirm events.</p>

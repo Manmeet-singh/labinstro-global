@@ -20,6 +20,10 @@ $topic = 'Scientific and laboratory equipment';
 $heading = $topic.' in '.$country['name'];
 $title = trim((string)$country['seo_title']) ?: ($heading.' | LABINSTRO GLOBAL');
 $description = trim((string)$country['meta_description']) ?: excerpt($country['intro_content'], 160);
+if ($country['slug'] === 'ethiopia') {
+    if (!trim((string)$country['seo_title'])) $title = 'Laboratory Equipment Enquiries for Ethiopia | Labinstro Global';
+    if (!trim((string)$country['meta_description'])) $description = 'Planning a laboratory in Ethiopia? Send your equipment list, quantities and delivery city to check availability and shipping options.';
+}
 $meta = seo_meta([
     'title' => $title,
     'description' => $description ?: $heading.'. Browse products and request export pricing and shipping details for '.$country['name'].'.',
@@ -40,6 +44,9 @@ require ROOT_PATH . '/includes/header.php';
     <p class="product-card__code"><?= e($country['country_code']) ?> · <?= e($country['currency_preference']) ?> · <?= e($country['target_language']) ?></p>
     <h1><?= e($country['h1'] ?: ('Scientific Equipment Supplier in ' . $country['name'])) ?></h1>
     <p><?= e($country['intro_content']) ?></p>
+    <?php if ($country['slug'] === 'ethiopia'): ?>
+      <p>For deliveries to Ethiopia, include the destination city, quantities and any documentation requirements. Ask for a quotation that identifies freight terms and the proposed delivery point. <a href="<?= e(SITE_URL) ?>/shipping.php">Shipping information</a></p>
+    <?php endif; ?>
     <div class="hero-actions">
       <a class="btn btn-primary" href="<?= SITE_URL ?>/request-quote.php">Request a Quote</a>
       <a class="btn btn-outline" href="<?= SITE_URL ?>/distributor.php">Become a Distributor</a>
