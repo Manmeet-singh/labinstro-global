@@ -272,16 +272,18 @@ $meta = seo_meta([
         ?: $p['meta_description'],
 ]);
 
-// Quote-only products have no published price or confirmed stock level.
+// This catalogue accepts quote requests. Product snippets require a genuine
+// priced offer, review or aggregate rating, none of which this page publishes.
 $schema = array_filter([
-    '@context'=>'https://schema.org', '@type'=>'Product', 'name'=>$p['name'],
-    'sku'=>$p['product_code'], 'model'=>$p['model'], 'category'=>$p['category_name'],
-    'description'=>$p['meta_description'], 'countryOfOrigin'=>empty($p['country_of_origin']) ? null : ['@type'=>'Country','name'=>$p['country_of_origin']],
-    'url'=>$p['canonical_url'] ?: SITE_URL.'/product/'.$p['slug'].'/',
-    'image'=>$p['main_image'] ? media_url($p['main_image']) : null,
-    'brand'=>['@type'=>'Brand','name'=>setting('company_name','LABINSTRO GLOBAL')]
+    '@context' => 'https://schema.org',
+    '@type' => 'ItemPage',
+    'name' => $p['name'],
+    'description' => $p['meta_description'],
+    'identifier' => $p['product_code'],
+    'url' => $p['canonical_url'] ?: SITE_URL.'/product/'.$p['slug'].'/',
+    'image' => $p['main_image'] ? media_url($p['main_image']) : null,
 ]);
-$extraHead = '<script type="application/ld+json">'.json_encode($schema,JSON_HEX_TAG|JSON_UNESCAPED_SLASHES).'</script>';
+$extraHead = '<script type="application/ld+json">'.json_encode($schema, JSON_HEX_TAG | JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE).'</script>';
 
 $questions = [
     'How do I request a price for '.$p['name'].'?' =>
