@@ -531,7 +531,7 @@ require __DIR__ . '/includes/header.php';
 
   <div class="container">
 
-    <h2>Main product categories</h2>
+    <h1>Laboratory, Scientific &amp; Medical Equipment</h1>
 
     <p class="section-intro">
       Hospital equipment, laboratory glassware, physics and chemistry
