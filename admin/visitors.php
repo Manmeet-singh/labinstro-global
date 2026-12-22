@@ -1,0 +1,191 @@
+<?php
+declare(strict_types=1);
+require_once dirname(__DIR__).'/includes/auth.php';
+require_admin();
+if (!in_array(current_admin()['role'] ?? '',['admin','superadmin'],true)) {
+    http_response_code(403);
+    exit('Administrator access required.');
+}
+require_once ROOT_PATH.'/includes/visitor-reports.php';
+header('Cache-Control: private, no-store');
+header('Referrer-Policy: no-referrer');
+$adminTitle = 'Visitor Analytics';
+$action = '';
+$error = '';
+$settings = null;
+try {
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        require_csrf();
+        $action = post('action');
+        if ($action === 'install') va_install();
+    }
+    if (is_file(VA_DIR.'/key')) {
+        $settings = va_settings();
+        switch ($action) {
+            case 'save':
+                $days = (int)post('days');
+                if ($days < 1 || $days > 365) throw new InvalidArgumentException('Choose 1 to 365 days.');
+                db_exec('UPDATE va_settings SET enabled=?,days=?,cleanup=0 WHERE id=1',[(int)(post('enabled')==='1'),$days]);
+                va_purge(va_settings());
+                break;
+            case 'search':
+                if (post('ip') === '') unset($_SESSION['va_filter']);
+                else $_SESSION['va_filter'] = va_hash(va_ip(post('ip')));
+                break;
+            case 'block':
+                $box = null;
+                if (post('kind')==='ip') {
+                    $ip = va_ip(post('value'));
+                    $key = va_hash($ip);
+                    $box = va_box($ip);
+                } else {
+                    $key = strtoupper(post('value'));
+                    if (!preg_match('/^[A-Z]{2}$/D',$key)) throw new InvalidArgumentException('Enter a two-letter country code.');
+                }
+                db_exec('INSERT INTO va_blocks(rule_key,ip_box,created) VALUES(?,?,?) ON DUPLICATE KEY UPDATE rule_key=rule_key',[$key,$box,time()]);
+                break;
+            case 'remove':
+                db_exec('DELETE FROM va_blocks WHERE id=?',[(int)post('id')]);
+                break;
+        }
+        if ($action && $action !== 'export') {
+            header('Location: visitors.php'.($action==='search' ? '?'.http_build_query(array_intersect_key($_GET,array_flip(['from','to','country']))) : ''),true,303);
+            exit;
+        }
+        va_purge($settings);
+        $filter = va_filters((int)$settings['days']);
+        ['where'=>$where,'args'=>$args,'from'=>$from,'to'=>$to,'country'=>$country,'history'=>$history]=$filter;
+        if ($action==='export') va_csv($where,$args);
+        $live = va_live($where,$args);
+        if (get('live')==='1') {
+            header('Content-Type: application/json');
+            exit(json_encode($live,JSON_INVALID_UTF8_SUBSTITUTE));
+        }
+        $pageNo = min(100000,max(1,(int)get('page','1')));
+        $events = va_rows($where,$args,51,50*($pageNo-1));
+        $more = count($events)>50;
+        if ($more) array_pop($events);
+        $base = compact('from','to','country','history');
+        $stats = db_one("SELECT COUNT(DISTINCT visitor) visitors, COUNT(rfq_id) quotes,
+            COUNT(DISTINCT IF(repeat_visit=1,visitor,NULL)) returning_count,
+            COUNT(DISTINCT IF(rfq_id IS NOT NULL,visitor,NULL)) buyers,
+            COUNT(DISTINCT IF(started>=?,visitor,NULL)) today,
+            COUNT(DISTINCT IF(started>=?,visitor,NULL)) this_month
+            FROM va_events v WHERE $where AND bot=0",array_merge([strtotime('today UTC'),strtotime(gmdate('Y-m-01').' UTC')],$args));
+        $charts = [];
+        foreach (['Daily unique visitors'=>'%Y-%m-%d','Monthly unique visitors'=>'%Y-%m'] as $label=>$format) {
+            $charts[$label] = db_all("SELECT DATE_FORMAT(DATE_ADD('1970-01-01',INTERVAL started SECOND),'$format') label,
+                COUNT(DISTINCT visitor) n FROM va_events v WHERE $where AND bot=0 GROUP BY label ORDER BY label DESC",$args);
+        }
+        foreach (['Country'=>'country','State / region'=>"CONCAT_WS(' · ',country,NULLIF(region,''))",
+            'City'=>"CONCAT_WS(' · ',country,NULLIF(region,''),NULLIF(city,''))",'Traffic source'=>'source'] as $label=>$column) {
+            $charts[$label] = db_all("SELECT $column label,COUNT(DISTINCT visitor) n FROM va_events v
+                WHERE $where AND bot=0 GROUP BY label ORDER BY n DESC LIMIT 30",$args);
+        }
+        $rules = db_all('SELECT * FROM va_blocks ORDER BY id DESC');
+    }
+} catch (InvalidArgumentException $e) {
+    $error = $e->getMessage();
+} catch (Throwable $e) {
+    $error = 'Analytics unavailable. Check private folder permissions, original key, MySQL tables and PHP Sodium.';
+}
+require __DIR__.'/layout-start.php';
+?>
+<style>
+.admin-main{min-width:0}.va label{max-width:100%}.va input{box-sizing:border-box}
+.va{max-width:1200px;margin:auto;color:#0b3554}.va article,.va details{background:white;border:1px solid #d1dfea;border-radius:10px;padding:16px;margin:10px 0;min-width:0;overflow-wrap:anywhere}
+.va summary{cursor:pointer;font-weight:bold}.va form,.va-flex{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:10px 0}
+.va input,.va select{width:auto;max-width:100%;padding:8px;border:1px solid #a3b6c4;border-radius:6px}
+.va button{background:#09578b;color:white;border:0;border-radius:6px;padding:10px;cursor:pointer}.va a{color:#075b96;text-decoration:underline}
+.va-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px}
+.va-flex article{flex:1;min-width:116px}.va strong{font-size:24px;display:block}
+.va-bars,.va-table{overflow:auto;max-height:440px}.va-bars{max-height:200px}.va-bars div{display:grid;grid-template-columns:45% 35% 16%;gap:2%;align-items:center;padding:4px 0}.va meter{width:100%;height:20px}
+.va td,.va th{text-align:left;white-space:normal;min-width:130px;vertical-align:top;padding:10px;border-bottom:1px solid #dae4ec}.va small{display:block}
+</style>
+<section class="va">
+<h1>Visitor Analytics</h1>
+<?php if ($error): ?>
+<article role="alert"><?= e($error) ?> <a href="visitors.php">Return to report</a></article>
+<?php elseif (!$settings): ?>
+<article>Initialize private IP encryption and analytics tables. Tracking stays off until enabled.
+<form method="post"><?= csrf_field() ?><button name="action" value="install">Initialize analytics</button></form></article>
+<?php else: ?>
+<details <?= !$settings['enabled'] ? 'open' : '' ?>><summary>Tracking and blocking <?= $settings['enabled'] ? 'enabled' : 'disabled' ?> · <?= (int)$settings['days'] ?> days retention</summary>
+<p>Enable only after reviewing your privacy notice and server IP configuration. Human tracking requires consent. Reducing retention permanently deletes older events.</p>
+<form method="post"><?= csrf_field() ?>
+<label><input type="checkbox" name="enabled" value="1" <?= $settings['enabled'] ? 'checked' : '' ?>> Enable tracking and blocking</label>
+<label>Days <input type="number" name="days" min="1" max="365" required value="<?= (int)$settings['days'] ?>"></label>
+<button name="action" value="save">Save settings</button></form>
+<p>MaxMind local files in <code>.labinstro-visitors</code> beside the site directory</p>
+<?php foreach (['GeoLite2-City','GeoLite2-ASN','GeoIP2-ISP'] as $edition): ?>
+<div><?= $edition ?>.mmdb · <?= is_readable(VA_DIR.'/'.$edition.'.mmdb') ? 'Present' : 'Unavailable' ?></div>
+<?php endforeach; ?>
+<p>Locations are approximate. Country blocking requires City data. ASN organization may differ from the ISP. ISP requires the optional ISP database.</p>
+</details>
+<details><summary>Access rules (<?= count($rules) ?>)</summary>
+<p>Rules apply to public PHP pages using the shared request handler. Rules remain until removed.</p>
+<form method="post"><?= csrf_field() ?><select name="kind" aria-label="Rule type"><option value="ip">Exact IP</option><option value="country">Country code</option></select>
+<input required name="value" maxlength="45" aria-label="IP or country code"><button name="action" value="block">Block</button></form>
+<?php foreach ($rules as $rule): ?>
+<form method="post"><?= csrf_field() ?><?= e($rule['ip_box'] ? va_open($rule['ip_box']) : $rule['rule_key']) ?>
+<input type="hidden" name="id" value="<?= (int)$rule['id'] ?>"><button name="action" value="remove">Unblock</button></form>
+<?php endforeach; ?></details>
+<article><form method="get">
+<label>From UTC <input type="date" name="from" value="<?= e($from) ?>"></label>
+<label>Through <input type="date" name="to" value="<?= e($to) ?>"></label>
+<label>Country <input name="country" placeholder="AE" maxlength="2" size="4" value="<?= e($country) ?>"></label>
+<?php if ($history): ?><input type="hidden" name="history" value="<?= $history ?>"><?php endif; ?>
+<button>Apply</button><a href="visitors.php">Reset dates and country</a></form>
+<div class="va-flex"><form method="post"><?= csrf_field() ?><label>Exact IP <input name="ip" placeholder="<?= isset($_SESSION['va_filter']) ? 'Filtered · blank to clear' : 'IPv4 or IPv6' ?>"></label><button name="action" value="search">Search IP</button></form>
+<form method="post"><?= csrf_field() ?><button name="action" value="export">Export filtered CSV</button></form></div>
+<?php if ($history): ?><b>Visitor history including product views</b> · <a href="?<?= e(http_build_query(array_diff_key($base,['history'=>1]))) ?>">All visitors</a><?php endif; ?>
+</article>
+<article><b>Active in the last 90 seconds · <span id="va-number"><?= (int)$live['total'] ?></span></b>
+<div id="va-live"><?php foreach ($live['list'] as $line): ?><div><?= e($line) ?></div><?php endforeach; ?></div>
+<small id="va-status">Up to 10 recent visitors · updates every 30 seconds while viewing</small></article>
+<div class="va-flex">
+<?php foreach (['Unique visitors'=>$stats['visitors'],'Today'=>$stats['today'],'This month'=>$stats['this_month'],'Returning'=>$stats['returning_count'],'RFQs'=>$stats['quotes'],'Converted'=>round(100*$stats['buyers']/max(1,$stats['visitors']),1).'%'] as $label=>$number): ?>
+<article><?= e($label) ?><strong><?= e((string)$number) ?></strong></article>
+<?php endforeach; ?></div>
+<p>All metrics use the filters above. Unique visitors are consenting browsers. Returning means a new visit after 30 minutes of inactivity. Conversion is the share submitting an RFQ. Suspected bots appear only in the event log and CSV.</p>
+<div class="va-grid"><?php foreach ($charts as $label=>$rows) va_chart($label,$rows); ?></div>
+<article><h3>Event log · UTC</h3>
+<p>Open a visitor’s history to see products and RFQs. Page duration uses visible heartbeats every 30 seconds. Visit time runs from the first page to the last activity recorded on each row.</p>
+<div class="va-table"><table><thead><tr><th>Time / IP</th><th>Location</th><th>ISP / ASN</th><th>Client</th><th>Source</th><th>Page / product</th><th>Activity</th></tr></thead><tbody>
+<?php foreach ($events as $row): ?>
+<tr><td><?= gmdate('Y-m-d H:i:s',(int)$row['started']) ?><br><?= e(va_open($row['ip_box'])) ?>
+<a href="?<?= e(http_build_query(array_replace($base,['history'=>$row['id']]))) ?>">History <?= e(substr($row['visitor'],0,8)) ?></a></td>
+<td><?= e(implode(' · ',array_filter([$row['country'],$row['region'],$row['city']])) ?: 'Unknown') ?></td>
+<td><?= e($row['isp'] ?: 'Unknown') ?><small>ASN <?= e($row['network'] ?: 'Unknown') ?></small></td>
+<td><?= e($row['device'].' / '.$row['browser']) ?><b><?= $row['bot'] ? ' · Suspected bot' : ($row['repeat_visit'] ? ' · Returning' : '') ?></b></td>
+<td><?= e($row['source']) ?></td><td><?= e($row['page']) ?><br><?= e($row['product']) ?></td>
+<td><?= $row['rfq_id'] ? 'RFQ #'.(int)$row['rfq_id'] : ($row['seen']-$row['started']).' seconds' ?><small>Visit <?= (int)$row['seen']-(int)$row['visit_start'] ?> s</small></td></tr>
+<?php endforeach; ?></tbody></table></div>
+<?php if ($pageNo>1): ?><a href="?<?= e(http_build_query($base+['page'=>$pageNo-1])) ?>">Previous</a><?php endif; ?>
+<?php if ($more): ?><a href="?<?= e(http_build_query($base+['page'=>$pageNo+1])) ?>">Next</a><?php endif; ?>
+</article>
+<script>
+(() => {
+ const url = new URL(location.href);
+ url.searchParams.set('live','1');
+ let idle = Date.now();
+ for (const name of ['pointerdown','keydown','scroll']) window.addEventListener(name,()=>idle=Date.now());
+ const timer = setInterval(async () => {
+   if (document.hidden || Date.now()-idle > 300000) return;
+   try {
+     const response = await fetch(url,{redirect:'error'});
+     const data = await response.json();
+     document.getElementById('va-number').textContent = data.total;
+     document.getElementById('va-live').replaceChildren(...data.list.map(line => {
+       const div = document.createElement('div'); div.textContent = line; return div;
+     }));
+   } catch {
+     clearInterval(timer);
+     document.getElementById('va-status').textContent = 'Live updates paused. Refresh to reconnect.';
+   }
+ },30000);
+})();
+</script>
+<?php endif; ?>
+</section>
+<?php require __DIR__.'/layout-end.php'; ?>

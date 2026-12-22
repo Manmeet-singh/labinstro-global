@@ -41,6 +41,7 @@ function nav_active(string $file): string
 
     <a class="<?= nav_active('website-audit.php') ?>" href="website-audit.php">Website Audit &amp; SEO Manager</a>
     <?php if (in_array($admin['role']??'', ['admin','superadmin'], true)): ?>
+    <a class="<?= nav_active('visitors.php') ?>" href="visitors.php">Visitor Analytics</a>
     <a class="<?= nav_active('affiliates.php') ?>" href="affiliates.php">Affiliate Partners</a>
     <?php endif; ?>
     <a class="<?= nav_active('follow-ups.php') ?>" href="follow-ups.php">Enquiry Follow-ups</a>

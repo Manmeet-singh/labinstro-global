@@ -676,9 +676,14 @@ function region_list_public(): array
     return db_all('SELECT * FROM regions WHERE is_active = 1 ORDER BY sort_order, name');
 }
 
+require_once __DIR__.'/visitors.php';
+// Check root public scripts before processing form submissions. Admin remains reachable.
+if (dirname($_SERVER['SCRIPT_FILENAME'] ?? '') === ROOT_PATH) va_context();
+
 function init_request(): void
 {
     start_web_session();
+    va_context();
     apply_redirects();
 }
 

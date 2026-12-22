@@ -7,6 +7,7 @@ declare(strict_types=1);
 /** @var string $bodyClass */
 
 init_request();
+va_track(basename($_SERVER['SCRIPT_FILENAME'] ?? '') === 'product.php' && isset($p['id']) ? (int)$p['id'] : null);
 require_once __DIR__.'/partners.php';
 $partnerOffer=partner_intro();
 
@@ -599,6 +600,17 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
 <main id="main">
+<?php if (isset($GLOBALS['va_widget'])):
+    [$vaToken,$vaActive,$vaDays] = $GLOBALS['va_widget']; ?>
+<div id="lg-analytics" data-endpoint="<?= e(SITE_URL) ?>/visitor-pulse.php" data-token="<?= e($vaToken) ?>"
+     data-active="<?= (int)(bool)$vaActive ?>" style="padding:8px;text-align:center;background:#edf6ff;color:#082b49">
+    <span <?= $vaActive ? 'hidden' : '' ?>>Allow a <?= $vaDays ?>-day analytics cookie? We store encrypted IP, approximate location, network, device, referral site, page activity and quote submissions for <?= $vaDays ?> days to understand catalogue use.
+        <button type="button" class="btn btn-outline" data-action="allow">Allow analytics</button>
+    </span>
+    <button type="button" data-action="decline"><?= $vaActive ? 'Stop visitor analytics' : 'Decline' ?></button>
+</div>
+<script defer src="<?= e(SITE_URL) ?>/assets/js/visitors.js"></script>
+<?php endif; ?>
 <?php if ($partnerOffer): ?>
 <form action="<?= SITE_URL ?>/affiliate.php" method="post" style="padding:16px;background:#edf6ff;text-align:center;color:#082b49">
     <?= csrf_field() ?>
