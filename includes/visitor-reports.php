@@ -3,27 +3,63 @@ declare(strict_types=1);
 
 require_once __DIR__.'/visitor-location.php';
 
+const VA_MARKETS = ['all'=>'All countries','international'=>'International','india'=>'India','unknown'=>'Unknown'];
+const VA_COUNTRY_UNKNOWN = "v.country IN ('','ZZ','XX')";
+
 function va_filters(int $days): array
 {
     $from = get('from',gmdate('Y-m-d', time()-86400*min(29,$days-1)));
     $to = get('to',gmdate('Y-m-d'));
+    $market = get('market','all');
+    if (!isset(VA_MARKETS[$market])) throw new InvalidArgumentException('Unknown visitor report.');
     $country = strtoupper(get('country'));
+    $humans = get('humans') === '1';
     foreach ([$from,$to] as $date) {
         if (!preg_match('/^\d{4}-\d\d-\d\d$/D',$date) || gmdate('Y-m-d',(int)strtotime($date.' UTC')) !== $date)
             throw new InvalidArgumentException('Invalid report dates.');
     }
-    if ($to < $from || ($country && !preg_match('/^[A-Z]{2}$/D',$country)))
+    if ($to < $from || ($country !== '' && !preg_match('/^[A-Z]{2}$/D',$country)))
         throw new InvalidArgumentException('Check date range and country.');
     $where = 'v.started >= ? AND v.started < ?';
     $args = [max(time()-86400*$days,strtotime($from.' UTC')),strtotime($to.' UTC')+86400];
-    if ($country) { $where .= ' AND v.country=?'; $args[]=$country; }
     if (isset($_SESSION['va_filter'])) { $where .= ' AND v.ip_key=?'; $args[]=$_SESSION['va_filter']; }
+    // Navigation counts cover the same time and IP search across all countries.
+    $scope = [$where,$args];
+    $where .= match($market) {
+        'international' => " AND v.country <> 'IN' AND NOT (".VA_COUNTRY_UNKNOWN.")",
+        'india' => " AND v.country='IN'",
+        'unknown' => ' AND '.VA_COUNTRY_UNKNOWN,
+        default => '',
+    };
+    if ($country !== '') { $where .= ' AND v.country=?'; $args[]=$country; }
+    if ($humans) $where .= ' AND v.bot=0';
     $history = max(0,(int)get('history'));
     if ($history) {
         $where .= ' AND v.visitor=(SELECT visitor FROM va_events WHERE id=?)';
         $args[] = $history;
     }
-    return compact('from','to','country','where','args','history');
+    return compact('from','to','country','where','args','history','market','scope','humans');
+}
+
+function va_market_counts(string $where,array $args): array
+{
+    $unknown = VA_COUNTRY_UNKNOWN;
+    return db_one("SELECT COUNT(DISTINCT visitor) AS total,
+        COUNT(DISTINCT IF(v.country <> 'IN' AND NOT ($unknown),visitor,NULL)) AS international,
+        COUNT(DISTINCT IF(v.country='IN',visitor,NULL)) AS india,
+        COUNT(DISTINCT IF($unknown,visitor,NULL)) AS unlocated
+        FROM va_events v WHERE $where AND v.bot=0",$args);
+}
+
+function va_international(string $where,array $args): array
+{
+    return db_all("SELECT v.country,COUNT(DISTINCT visitor) AS people,
+        COUNT(DISTINCT IF(repeat_visit=1,visitor,NULL)) AS returning_count,
+        COUNT(product_id) AS product_views,COUNT(rfq_id) AS quotes,
+        COUNT(DISTINCT IF(rfq_id IS NOT NULL,visitor,NULL)) AS converted,
+        MAX(seen) AS last_seen
+        FROM va_events v WHERE $where AND v.bot=0 GROUP BY v.country
+        ORDER BY quotes DESC,people DESC,v.country",$args);
 }
 
 function va_live(string $where,array $args): array

@@ -49,12 +49,12 @@ try {
                 break;
         }
         if ($action && $action !== 'export') {
-            header('Location: visitors.php'.($action==='search' ? '?'.http_build_query(array_intersect_key($_GET,array_flip(['from','to','country']))) : ''),true,303);
+            header('Location: visitors.php'.($action==='search' ? '?'.http_build_query(array_intersect_key($_GET,array_flip(['from','to','country','market','humans','history']))) : ''),true,303);
             exit;
         }
         va_purge($settings);
         $filter = va_filters((int)$settings['days']);
-        ['where'=>$where,'args'=>$args,'from'=>$from,'to'=>$to,'country'=>$country,'history'=>$history]=$filter;
+        ['where'=>$where,'args'=>$args,'from'=>$from,'to'=>$to,'country'=>$country,'history'=>$history,'market'=>$market,'humans'=>$humans]=$filter;
         if ($action==='export') va_csv($where,$args);
         $live = va_live($where,$args);
         if (get('live')==='1') {
@@ -65,7 +65,11 @@ try {
         $events = va_rows($where,$args,51,50*($pageNo-1));
         $more = count($events)>50;
         if ($more) array_pop($events);
-        $base = compact('from','to','country','history');
+        $base = compact('from','to','country','history','market','humans');
+        $counts = va_market_counts(...$filter['scope']);
+        $navCounts = ['all'=>$counts['total'],'international'=>$counts['international'],'india'=>$counts['india'],'unknown'=>$counts['unlocated']];
+        $marketBase = compact('from','to','humans');
+        $countries = $market==='international' ? va_international($where,$args) : [];
         $devices = va_device_points($events);
         $botStats = db_one("SELECT COUNT(DISTINCT visitor) AS bots,COUNT(*) AS hits FROM va_events v WHERE $where AND bot=1",$args);
         $stats = db_one("SELECT COUNT(DISTINCT visitor) visitors, COUNT(rfq_id) quotes,
@@ -84,6 +88,12 @@ try {
             $charts[$label] = db_all("SELECT $column label,COUNT(DISTINCT visitor) n FROM va_events v
                 WHERE $where AND bot=0 GROUP BY label ORDER BY n DESC LIMIT 30",$args);
         }
+        if ($market==='international') {
+            $charts['Top products by unique visitors'] = db_all("SELECT COALESCE(p.name,CONCAT('Product #',v.product_id)) label,
+                COUNT(DISTINCT v.visitor) n FROM va_events v LEFT JOIN products p ON p.id=v.product_id
+                WHERE $where AND v.product_id IS NOT NULL AND v.bot=0
+                GROUP BY v.product_id,p.name ORDER BY n DESC,label LIMIT 20",$args);
+        }
         $rules = db_all('SELECT * FROM va_blocks ORDER BY id DESC');
     }
 } catch (InvalidArgumentException $e) {
@@ -94,6 +104,7 @@ try {
 require __DIR__.'/layout-start.php';
 ?>
 <style>
+@media(max-width:900px){.admin-shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}.admin-side{position:static;display:flex;overflow-x:auto;align-items:center;padding:6px 0}.admin-side a{flex:none;white-space:nowrap}.admin-side h1,.admin-side .grp{display:none}.admin-main{padding:12px}}
 .admin-main{min-width:0}.va label{max-width:100%}.va input{box-sizing:border-box}
 .va{max-width:1200px;margin:auto;color:#0b3554}.va article,.va details{background:white;border:1px solid #d1dfea;border-radius:10px;padding:16px;margin:10px 0;min-width:0;overflow-wrap:anywhere}
 .va summary{cursor:pointer;font-weight:bold}.va form,.va-flex{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:10px 0}
@@ -103,6 +114,13 @@ require __DIR__.'/layout-start.php';
 .va-flex article{flex:1;min-width:116px}.va strong{font-size:24px;display:block}
 .va-bars,.va-table{overflow:auto;max-height:440px}.va-bars{max-height:200px}.va-bars div{display:grid;grid-template-columns:45% 35% 16%;gap:2%;align-items:center;padding:4px 0}.va meter{width:100%;height:20px}
 .va td,.va th{text-align:left;white-space:normal;min-width:130px;vertical-align:top;padding:10px;border-bottom:1px solid #dae4ec}.va small{display:block}
+.va-markets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:8px;margin:18px 0 6px}
+.va-markets a{display:flex;justify-content:space-between;align-items:center;background:white;border:1px solid #bbd2e3;border-radius:9px;padding:14px;font-weight:600;text-decoration:none}
+.va-markets a[aria-current=page]{background:#064c80;color:white;border-color:#064c80}
+.va-markets b{font-size:20px}.va-markets a:hover{box-shadow:0 0 0 2px #69b0de}
+.va .va-countries{width:100%;border-collapse:collapse}.va .va-countries :is(th,td){min-width:80px;text-align:right}
+.va .va-countries :is(th,td):first-child{text-align:left;min-width:150px}
+.va .va-countries th{position:sticky;top:0;background:#eaf5fc}
 </style>
 <section class="va">
 <h1>Visitor Analytics</h1>
@@ -112,6 +130,12 @@ require __DIR__.'/layout-start.php';
 <article>Initialize private IP encryption and analytics tables. Tracking stays off until enabled.
 <form method="post"><?= csrf_field() ?><button name="action" value="install">Initialize analytics</button></form></article>
 <?php else: ?>
+<nav class="va-markets" aria-label="Visitor markets">
+<?php foreach (VA_MARKETS as $key=>$name): ?>
+<a href="?<?= e(http_build_query($marketBase+['market'=>$key])) ?>" <?= $market===$key ? 'aria-current="page"' : '' ?>><?= e($name) ?> <b><?= (int)$navCounts[$key] ?></b></a>
+<?php endforeach; ?>
+</nav>
+<small>Unique human visitors for the selected dates and IP search. International excludes India and unknown locations. A browser can appear in multiple countries.</small>
 <details <?= !$settings['enabled'] ? 'open' : '' ?>><summary>Tracking and blocking <?= $settings['enabled'] ? 'enabled' : 'disabled' ?> · <?= (int)$settings['days'] ?> days retention</summary>
 <p>Enable only after reviewing your privacy notice and server IP configuration. Human tracking requires consent. Reducing retention permanently deletes older events.</p>
 <form method="post"><?= csrf_field() ?>
@@ -133,16 +157,49 @@ require __DIR__.'/layout-start.php';
 <input type="hidden" name="id" value="<?= (int)$rule['id'] ?>"><button name="action" value="remove">Unblock</button></form>
 <?php endforeach; ?></details>
 <article><form method="get">
+<input type="hidden" name="market" value="<?= e($market) ?>">
 <label>From UTC <input type="date" name="from" value="<?= e($from) ?>"></label>
 <label>Through <input type="date" name="to" value="<?= e($to) ?>"></label>
-<label>Country <input name="country" placeholder="AE" maxlength="2" size="4" value="<?= e($country) ?>"></label>
+<?php if (in_array($market,['all','international'],true)): ?>
+<label>Country <input name="country" placeholder="Code" maxlength="2" size="5" value="<?= e($country) ?>"></label>
+<?php endif; ?>
+<label><input type="checkbox" name="humans" value="1" <?= $humans ? 'checked' : '' ?>> Hide suspected bots</label>
 <?php if ($history): ?><input type="hidden" name="history" value="<?= $history ?>"><?php endif; ?>
-<button>Apply</button><a href="visitors.php">Reset dates and country</a></form>
+<button>Apply</button><a href="?market=<?= e($market) ?>">Reset dates and country</a></form>
 <div class="va-flex"><form method="post"><?= csrf_field() ?><label>Exact IP <input name="ip" placeholder="<?= isset($_SESSION['va_filter']) ? 'Filtered · blank to clear' : 'IPv4 or IPv6' ?>"></label><button name="action" value="search">Search IP</button></form>
-<form method="post"><?= csrf_field() ?><button name="action" value="export">Export filtered CSV</button></form></div>
+<form method="post"><?= csrf_field() ?><button name="action" value="export">Export <?= $market==='international' ? 'international' : 'filtered' ?> CSV</button></form></div>
 <?php if ($history): ?><b>Visitor history including product views</b> · <a href="?<?= e(http_build_query(array_diff_key($base,['history'=>1]))) ?>">All visitors</a><?php endif; ?>
 </article>
-<article><b>Active in the last 90 seconds · Human visitors <span id="va-number"><?= (int)$live['total'] ?></span> · Suspected bots <span id="va-bots"><?= (int)$live['bots'] ?></span></b>
+<?php if ($market==='international'): ?>
+<article>
+<h2>International visitors<?= $country ? ' · '.e($country) : '' ?></h2>
+<p>Choose a country to see its live map, cities, sources, products and event history. These figures exclude suspected bots.</p>
+<div class="va-flex">
+<a href="?<?= e(http_build_query(array_replace($base,['country'=>'AE']))) ?>">United Arab Emirates (AE)</a>
+<?php if ($country): ?><a href="?<?= e(http_build_query(array_replace($base,['country'=>'']))) ?>">All international countries</a><?php endif; ?>
+</div>
+<?php if (!$countries): ?>
+<p>No matching international visitors. Check the date range, country and IP search.</p>
+<?php else: ?>
+<div class="va-table"><table class="va-countries"><thead><tr><th>Country</th><th>Visitors</th><th>Returning</th><th>Product views</th><th>RFQs</th><th>Converted</th><th>Last seen UTC</th></tr></thead>
+<tbody><?php foreach ($countries as $entry): ?>
+<tr><td><a data-iso="<?= e($entry['country']) ?>" href="?<?= e(http_build_query(array_replace($base,['country'=>$entry['country']]))) ?>"><?= e($entry['country']) ?></a></td>
+<td><?= (int)$entry['people'] ?></td><td><?= (int)$entry['returning_count'] ?></td><td><?= (int)$entry['product_views'] ?></td><td><?= (int)$entry['quotes'] ?></td>
+<td><?= round(100*$entry['converted']/max(1,$entry['people']),1) ?>%</td><td><?= gmdate('Y-m-d H:i',(int)$entry['last_seen']) ?></td></tr>
+<?php endforeach; ?></tbody></table></div>
+<script>
+if (window.Intl && Intl.DisplayNames) {
+ const regions = new Intl.DisplayNames(['en'], {type:'region'});
+ document.querySelectorAll('.va-countries [data-iso]').forEach(link => {
+   const code = link.dataset.iso;
+   if (/^[A-Z]{2}$/.test(code)) link.textContent = regions.of(code)+' ('+code+')';
+ });
+}
+</script>
+<?php endif; ?>
+</article>
+<?php endif; ?>
+<article><b>Active in the last 90 seconds · Human visitors <span id="va-number"><?= (int)$live['total'] ?></span><span <?= $humans ? 'hidden' : '' ?>> · Suspected bots <span id="va-bots"><?= (int)$live['bots'] ?></span></span></b>
 <div id="va-live"><?php foreach ($live['list'] as $line): ?><div><?= e($line) ?></div><?php endforeach; ?></div>
 <small id="va-status">Up to 10 recent visitors · updates every 30 seconds while viewing</small>
 <h3>Live visitor map</h3>
@@ -151,7 +208,7 @@ require __DIR__.'/layout-start.php';
 <small>Blue · IP estimate &nbsp; Orange · shared device location. Latest page per visitor, up to 250 active browsers. Select a point to see its radius. Bots are excluded.</small>
 <output id="va-pin" style="display:block"></output></article>
 <div class="va-flex">
-<?php foreach (['Human visitors'=>$stats['visitors'],'Suspected bots'=>$botStats['bots'],'Bot events'=>$botStats['hits'],'Today'=>$stats['today'],'This month'=>$stats['this_month'],'Returning'=>$stats['returning_count'],'RFQs'=>$stats['quotes'],'Converted'=>round(100*$stats['buyers']/max(1,$stats['visitors']),1).'%'] as $label=>$number): ?>
+<?php foreach (['Human visitors'=>$stats['visitors'],...($humans ? [] : ['Suspected bots'=>$botStats['bots'],'Bot events'=>$botStats['hits']]),'Today'=>$stats['today'],'This month'=>$stats['this_month'],'Returning'=>$stats['returning_count'],'RFQs'=>$stats['quotes'],'Converted'=>round(100*$stats['buyers']/max(1,$stats['visitors']),1).'%'] as $label=>$number): ?>
 <article><?= e($label) ?><strong><?= e((string)$number) ?></strong></article>
 <?php endforeach; ?></div>
 <p>All metrics use the filters above. Unique visitors are consenting browsers. Returning means a new visit after 30 minutes of inactivity. Conversion is the share submitting an RFQ. Suspected bots are counted by distinct IP and excluded from human charts and conversion rates.</p>

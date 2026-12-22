@@ -33,7 +33,20 @@ try {
     $_GET=['country'=>'ae','from'=>gmdate('Y-m-d'),'to'=>gmdate('Y-m-d')];
     $filter=va_filters(30);
     check($filter['args'][2]==='AE' && $filter['args'][1]-$filter['args'][0]===86400,'UTC reporting');
-    $_GET['from']='2026-02-30';
+    $_GET += ['market'=>'international','humans'=>'1','history'=>'42'];
+    $international = va_filters(30);
+    check(str_contains($international['where'],"v.country <> 'IN'") &&
+        str_contains($international['where'],'NOT ('.VA_COUNTRY_UNKNOWN.')') &&
+        str_contains($international['where'],'v.bot=0') &&
+        array_slice($international['args'],-2)===['AE',42], 'International report with country and history');
+    $_GET=['market'=>'india'];
+    check(str_contains(va_filters(30)['where'],"v.country='IN'"), 'India only');
+    $_GET=['market'=>'unknown'];
+    check(str_contains(va_filters(30)['where'],VA_COUNTRY_UNKNOWN), 'Unknown location');
+    $_GET=['market'=>'invalid'];
+    try { va_filters(30); throw new RuntimeException('Bad market accepted'); }
+    catch (InvalidArgumentException $e) {}
+    $_GET=['from'=>'2026-02-30'];
     try { va_filters(30); throw new RuntimeException('Bad date accepted'); }
     catch (InvalidArgumentException $e) {}
     echo "Visitor analytics checks passed\n";
