@@ -610,9 +610,14 @@ document.addEventListener('DOMContentLoaded', function () {
         <button type="button" class="btn btn-outline" data-action="allow">Allow analytics</button>
     </span>
     <button type="button" data-action="decline"><?= $vaActive ? 'Stop visitor analytics' : 'Decline' ?></button>
+    <details hidden data-location style="margin:6px auto;max-width:38rem">
+        <summary style="cursor:pointer">Optional · Share approximate device location</summary>
+        <p>Share once for this page to improve our regional reports. We round your position to 0.01° before sending it and keep it encrypted for up to <?= $vaDays ?> days. An administrator can open the rounded point in Google Maps. Browsing works without sharing.</p>
+        <button type="button" data-share>Share location once</button>
+    </details>
     <span role="status"></span>
 </div>
-<script defer src="<?= e(SITE_URL) ?>/assets/js/visitors.js?v=2"></script>
+<script defer src="<?= e(SITE_URL) ?>/assets/js/visitors.js?v=3"></script>
 <?php endif; ?>
 <?php if ($partnerOffer): ?>
 <form action="<?= SITE_URL ?>/affiliate.php" method="post" style="padding:16px;background:#edf6ff;text-align:center;color:#082b49">

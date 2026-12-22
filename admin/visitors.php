@@ -66,6 +66,8 @@ try {
         $more = count($events)>50;
         if ($more) array_pop($events);
         $base = compact('from','to','country','history');
+        $devices = va_device_points($events);
+        $botStats = db_one("SELECT COUNT(DISTINCT visitor) AS bots,COUNT(*) AS hits FROM va_events v WHERE $where AND bot=1",$args);
         $stats = db_one("SELECT COUNT(DISTINCT visitor) visitors, COUNT(rfq_id) quotes,
             COUNT(DISTINCT IF(repeat_visit=1,visitor,NULL)) returning_count,
             COUNT(DISTINCT IF(rfq_id IS NOT NULL,visitor,NULL)) buyers,
@@ -140,22 +142,28 @@ require __DIR__.'/layout-start.php';
 <form method="post"><?= csrf_field() ?><button name="action" value="export">Export filtered CSV</button></form></div>
 <?php if ($history): ?><b>Visitor history including product views</b> · <a href="?<?= e(http_build_query(array_diff_key($base,['history'=>1]))) ?>">All visitors</a><?php endif; ?>
 </article>
-<article><b>Active in the last 90 seconds · <span id="va-number"><?= (int)$live['total'] ?></span></b>
+<article><b>Active in the last 90 seconds · Human visitors <span id="va-number"><?= (int)$live['total'] ?></span> · Suspected bots <span id="va-bots"><?= (int)$live['bots'] ?></span></b>
 <div id="va-live"><?php foreach ($live['list'] as $line): ?><div><?= e($line) ?></div><?php endforeach; ?></div>
-<small id="va-status">Up to 10 recent visitors · updates every 30 seconds while viewing</small></article>
+<small id="va-status">Up to 10 recent visitors · updates every 30 seconds while viewing</small>
+<h3>Live visitor map</h3>
+<div id="va-world" style="position:relative;aspect-ratio:2;background:#eaf5fc url(visitor-world.svg) center/contain no-repeat;border-radius:8px"></div>
+<p id="va-coverage" aria-live="polite"></p>
+<small>Blue · IP estimate &nbsp; Orange · shared device location. Latest page per visitor, up to 250 active browsers. Select a point to see its radius. Bots are excluded.</small>
+<output id="va-pin" style="display:block"></output></article>
 <div class="va-flex">
-<?php foreach (['Unique visitors'=>$stats['visitors'],'Today'=>$stats['today'],'This month'=>$stats['this_month'],'Returning'=>$stats['returning_count'],'RFQs'=>$stats['quotes'],'Converted'=>round(100*$stats['buyers']/max(1,$stats['visitors']),1).'%'] as $label=>$number): ?>
+<?php foreach (['Human visitors'=>$stats['visitors'],'Suspected bots'=>$botStats['bots'],'Bot events'=>$botStats['hits'],'Today'=>$stats['today'],'This month'=>$stats['this_month'],'Returning'=>$stats['returning_count'],'RFQs'=>$stats['quotes'],'Converted'=>round(100*$stats['buyers']/max(1,$stats['visitors']),1).'%'] as $label=>$number): ?>
 <article><?= e($label) ?><strong><?= e((string)$number) ?></strong></article>
 <?php endforeach; ?></div>
-<p>All metrics use the filters above. Unique visitors are consenting browsers. Returning means a new visit after 30 minutes of inactivity. Conversion is the share submitting an RFQ. Suspected bots appear only in the event log and CSV.</p>
+<p>All metrics use the filters above. Unique visitors are consenting browsers. Returning means a new visit after 30 minutes of inactivity. Conversion is the share submitting an RFQ. Suspected bots are counted by distinct IP and excluded from human charts and conversion rates.</p>
 <div class="va-grid"><?php foreach ($charts as $label=>$rows) va_chart($label,$rows); ?></div>
 <article><h3>Event log · UTC</h3>
-<p>Open a visitor’s history to see products and RFQs. Page duration uses visible heartbeats every 30 seconds. Visit time runs from the first page to the last activity recorded on each row.</p>
+<p>Open a visitor’s history to see products and RFQs. Place names come from IP estimates. Device points are rounded and shown separately. Opening a Google Maps link shares that point with Google. Page duration uses visible heartbeats every 30 seconds. Visit time runs from the first page to the last activity recorded on each row.</p>
 <div class="va-table"><table><thead><tr><th>Time / IP</th><th>Location</th><th>ISP / ASN</th><th>Client</th><th>Source</th><th>Page / product</th><th>Activity</th></tr></thead><tbody>
 <?php foreach ($events as $row): ?>
-<tr><td><?= gmdate('Y-m-d H:i:s',(int)$row['started']) ?><br><?= e(va_open($row['ip_box'])) ?>
+<tr><td><?= gmdate('Y-m-d H:i:s',(int)$row['started']) ?><br><?= e(va_open($row['ip_box'])) ?><br>
 <a href="?<?= e(http_build_query(array_replace($base,['history'=>$row['id']]))) ?>">History <?= e(substr($row['visitor'],0,8)) ?></a></td>
-<td><?= e(implode(' · ',array_filter([$row['country'],$row['region'],$row['city']])) ?: 'Unknown') ?></td>
+<td><?= e(implode(' · ',array_filter([$row['country'],$row['region'],$row['city']])) ?: 'Unknown') ?>
+<?php va_map_link('IP',va_ip_point($row['ip_box'])); va_map_link('Device',$devices[$row['id']] ?? null); ?></td>
 <td><?= e($row['isp'] ?: 'Unknown') ?><small>ASN <?= e($row['network'] ?: 'Unknown') ?></small></td>
 <td><?= e($row['device'].' / '.$row['browser']) ?><b><?= $row['bot'] ? ' · Suspected bot' : ($row['repeat_visit'] ? ' · Returning' : '') ?></b></td>
 <td><?= e($row['source']) ?></td><td><?= e($row['page']) ?><br><?= e($row['product']) ?></td>
@@ -166,6 +174,30 @@ require __DIR__.'/layout-start.php';
 </article>
 <script>
 (() => {
+ const world = document.getElementById('va-world');
+ const selected = document.getElementById('va-pin');
+ function renderMap(markers) {
+   let mapped = 0;
+   selected.textContent = '';
+   world.replaceChildren(...markers.map(point => {
+     mapped += point.count;
+     const pin = document.createElement('button');
+     const size = Math.min(36, 14 + Math.sqrt(point.count)*4);
+     Object.assign(pin.style, {
+       position:'absolute',left:((point.lon+180)/3.6)+'%',top:((90-point.lat)/1.8)+'%',
+       width:size+'px',height:size+'px',padding:'0',borderRadius:'50%',transform:'translate(-50%,-50%)',
+       background:point.type==='IP'?'#085891':'#b54305',border:'2px solid white',boxShadow:'0 0 0 1px #14365755'
+     });
+     pin.type = 'button';
+     pin.title = point.type+' · '+point.count+' active · '+point.lat+', '+point.lon+' · '+
+       (point.radius===null?'Radius unknown':point.radius+' km radius');
+     pin.setAttribute('aria-label',pin.title);
+     pin.onclick = () => selected.textContent = pin.title;
+     return pin;
+   }));
+   document.getElementById('va-coverage').textContent = mapped+' of '+document.getElementById('va-number').textContent+' active visitors mapped';
+ }
+ renderMap(<?= json_encode($live['markers'],JSON_HEX_TAG) ?>);
  const url = new URL(location.href);
  url.searchParams.set('live','1');
  let idle = Date.now();
@@ -176,6 +208,8 @@ require __DIR__.'/layout-start.php';
      const response = await fetch(url,{redirect:'error'});
      const data = await response.json();
      document.getElementById('va-number').textContent = data.total;
+     document.getElementById('va-bots').textContent = data.bots;
+     renderMap(data.markers);
      document.getElementById('va-live').replaceChildren(...data.list.map(line => {
        const div = document.createElement('div'); div.textContent = line; return div;
      }));

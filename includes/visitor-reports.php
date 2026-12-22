@@ -1,6 +1,8 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__.'/visitor-location.php';
+
 function va_filters(int $days): array
 {
     $from = get('from',gmdate('Y-m-d', time()-86400*min(29,$days-1)));
@@ -27,14 +29,27 @@ function va_filters(int $days): array
 function va_live(string $where,array $args): array
 {
     $args[] = time()-90;
-    $where .= ' AND v.seen>=? AND v.bot=0';
-    $total = db_one("SELECT COUNT(DISTINCT v.visitor) AS n FROM va_events v WHERE $where",$args);
+    $where .= ' AND v.seen>=?';
+    $total = db_one("SELECT COUNT(DISTINCT IF(bot=0,visitor,NULL)) AS humans,
+        COUNT(DISTINCT IF(bot=1,visitor,NULL)) AS bots FROM va_events v WHERE $where",$args);
     $rows = db_all("SELECT v.* FROM va_events v JOIN
-        (SELECT MAX(v.id) latest FROM va_events v WHERE $where GROUP BY v.visitor) a
-        ON v.id=a.latest ORDER BY v.seen DESC LIMIT 10",$args);
-    $list = [];
-    foreach ($rows as $row) $list[] = implode(' · ',[va_open($row['ip_box']),$row['country'],$row['city'],$row['page'],gmdate('H:i:s',(int)$row['seen'])]);
-    return ['total'=>$total['n'],'list'=>$list];
+        (SELECT MAX(v.id) latest FROM va_events v WHERE $where AND bot=0 GROUP BY v.visitor) a
+        ON v.id=a.latest ORDER BY v.seen DESC LIMIT 250",$args);
+    $devices = va_device_points($rows);
+    $list = $markers = [];
+    foreach ($rows as $row) {
+        if (count($list)<10) $list[] = implode(' · ',[va_open($row['ip_box']),$row['country'],$row['city'],$row['page'],gmdate('H:i:s',(int)$row['seen'])]);
+        $device = $devices[$row['id']] ?? null;
+        $point = $device ?? va_ip_point($row['ip_box']);
+        if (!$point) continue;
+        [$lat,$lon,$radius] = $point;
+        $type = $device ? 'Device' : 'IP';
+        $key = "$lat,$lon,$type";
+        $markers[$key] ??= compact('lat','lon','radius','type')+['count'=>0];
+        if ($radius !== null) $markers[$key]['radius'] = max($markers[$key]['radius'],$radius);
+        $markers[$key]['count']++;
+    }
+    return ['total'=>$total['humans'],'bots'=>$total['bots'],'list'=>$list,'markers'=>array_values($markers)];
 }
 
 function va_chart(string $title,array $rows): void

@@ -21,6 +21,11 @@ try {
         $id = va_record($ctx,$view,$identity);
         va_cookie($identity,$days);
         $_SESSION['va'][$token] = [$id,$view,time()];
+    } elseif ($action === 'location' && $id && va_identity() && time()-$last <= 1800) {
+        require_once __DIR__.'/includes/visitor-location.php';
+        $point = va_device_point($_POST);
+        if (!$point) { http_response_code(422); exit; }
+        va_save_device($id,va_identity(),$point);
     } elseif ($action === 'pulse' && $id && va_identity() && time()-$last >= 20 && time()-$last <= 100) {
         db_exec('UPDATE va_events SET seen=? WHERE id=? AND visitor=?',[time(),$id,va_hash('visitor:'.va_identity())]);
         $_SESSION['va'][$token][2] = time();

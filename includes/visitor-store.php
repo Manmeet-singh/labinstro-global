@@ -95,6 +95,7 @@ function va_open(string $box): string
 // MaxMind DB Reader PHP 1.13.1, Apache 2.0. Files flattened for cPanel.
 function va_geo(string $ip, string $edition): array
 {
+    static $readers = [];
     $file = VA_DIR.'/'.$edition.'.mmdb';
     if (!is_readable($file)) return [];
     try {
@@ -103,9 +104,8 @@ function va_geo(string $ip, string $edition): array
                 require_once __DIR__.'/mm-'.$class.'.php';
             }
         }
-        $reader = new MaxMind\Db\Reader($file);
-        try { return $reader->get($ip) ?? []; }
-        finally { $reader->close(); }
+        $reader = $readers[$edition] ??= new MaxMind\Db\Reader($file);
+        return $reader->get($ip) ?? [];
     } catch (Throwable $e) {
         return [];
     }

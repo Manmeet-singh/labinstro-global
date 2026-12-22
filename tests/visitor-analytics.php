@@ -23,6 +23,12 @@ try {
     check(va_client('Googlebot/2.1')[0]===1,'Bot classification');
     check(va_client('Mozilla/5.0 (iPad) Safari/605')===[0,'Tablet','Safari'],'Tablet');
     check(va_client('Mozilla/5.0 (Android Mobile) Chrome/110')===[0,'Mobile','Chrome'],'Mobile');
+    $point = va_device_point(['lat'=>'30.37855','lon'=>'76.77541','accuracy'=>'42']);
+    check($point === [30.38,76.78,0.9], 'Round coordinates and include rounding uncertainty');
+    foreach ([['lat'=>91],['lon'=>-181],['lat'=>'1e400'],['accuracy'=>-1],['lat'=>[]]] as $bad) {
+        check(va_device_point($bad+['lat'=>0,'lon'=>0,'accuracy'=>1]) === null, 'Invalid location rejected');
+    }
+    check(va_device_point([]) === null, 'Missing location rejected');
     check(va_geo('198.51.100.5','GeoLite2-City')===[],'Missing database');
     $_GET=['country'=>'ae','from'=>gmdate('Y-m-d'),'to'=>gmdate('Y-m-d')];
     $filter=va_filters(30);

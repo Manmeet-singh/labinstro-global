@@ -1,3 +1,5 @@
+admin/visitor-world.svg new
+includes/visitor-location.php new
 privacy-choices.php new
 assets/js/visitors.js new
 includes/maxmind-LICENSE.txt new
