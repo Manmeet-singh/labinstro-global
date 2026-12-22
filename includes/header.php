@@ -586,7 +586,9 @@ document.addEventListener('DOMContentLoaded', function () {
         Contact Us
     </a>
 </li>
-
+<?php if (is_file(VA_DIR.'/key')): ?>
+<li><a href="/privacy-choices.php">Privacy choices</a></li>
+<?php endif; ?>
 
 </ul>
 
@@ -608,8 +610,9 @@ document.addEventListener('DOMContentLoaded', function () {
         <button type="button" class="btn btn-outline" data-action="allow">Allow analytics</button>
     </span>
     <button type="button" data-action="decline"><?= $vaActive ? 'Stop visitor analytics' : 'Decline' ?></button>
+    <span role="status"></span>
 </div>
-<script defer src="<?= e(SITE_URL) ?>/assets/js/visitors.js"></script>
+<script defer src="<?= e(SITE_URL) ?>/assets/js/visitors.js?v=2"></script>
 <?php endif; ?>
 <?php if ($partnerOffer): ?>
 <form action="<?= SITE_URL ?>/affiliate.php" method="post" style="padding:16px;background:#edf6ff;text-align:center;color:#082b49">

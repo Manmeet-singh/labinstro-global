@@ -2,6 +2,11 @@
 declare(strict_types=1);
 require_once __DIR__.'/visitor-store.php';
 
+function va_privacy_signal(): bool
+{
+    return ($_SERVER['HTTP_SEC_GPC'] ?? '') === '1' || ($_SERVER['HTTP_DNT'] ?? '') === '1';
+}
+
 function va_context(): ?array
 {
     static $checked = false, $context = null;
@@ -21,7 +26,7 @@ function va_context(): ?array
             header('Cache-Control: private, no-store');
             exit('Access denied.');
         }
-        if (($_SERVER['HTTP_SEC_GPC'] ?? '') === '1' || ($_SERVER['HTTP_DNT'] ?? '') === '1') return null;
+        if (va_privacy_signal()) return null;
         return $context = compact('ip','hash','geo','cc','settings');
     } catch (Throwable $e) {
         error_log('Visitor analytics unavailable');
@@ -84,6 +89,8 @@ function va_track(?int $product=null, ?int $rfq=null): void
     try {
         $ctx = va_context();
         if (!$ctx || (!$rfq && ($_SERVER['REQUEST_METHOD'] !== 'GET' || http_response_code() >= 400))) return;
+        // The HTML contains a session-bound token and a browser-specific choice.
+        if (!$rfq && !headers_sent()) header('Cache-Control: private, no-store');
         [$bot,$device,$browser] = va_client(substr($_SERVER['HTTP_USER_AGENT'] ?? '',0,512));
         $host = strtolower((string)parse_url($_SERVER['HTTP_REFERER'] ?? '',PHP_URL_HOST));
         $source = $host && $host !== parse_url(SITE_URL,PHP_URL_HOST) && preg_match('/^[a-z0-9.-]{1,200}$/D',$host) ? $host : 'Direct / internal';

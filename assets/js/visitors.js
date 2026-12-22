@@ -23,7 +23,17 @@
     event.target.disabled = true;
     const ok = await send(action);
     event.target.disabled = false;
-    if (!ok) return;
+    const status = widget.querySelector('[role=status]');
+    if (!ok) {
+      if (status) {
+        const link = document.createElement('a');
+        link.href = '/privacy-choices.php';
+        link.textContent = 'Open privacy choices';
+        status.replaceChildren('Could not confirm your choice. ', link);
+      }
+      return;
+    }
+    if (status) status.textContent = '';
     if (action === 'allow') start();
     else { clearInterval(timer); widget.remove(); }
   });
