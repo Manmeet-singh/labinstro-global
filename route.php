@@ -42,6 +42,15 @@ if (count($parts) === 2 || count($parts) === 3) {
             require __DIR__ . '/includes/views/country-category-page.php';
             exit;
         }
+        // Existing country categories take precedence over destination guides.
+        if ($parts[0] === 'uae') {
+            $cityGuides = require __DIR__ . '/includes/uae-cities.php';
+            if (isset($cityGuides[$parts[1]])) {
+                $guide = $cityGuides[$parts[1]];
+                require __DIR__ . '/includes/views/uae-city.php';
+                exit;
+            }
+        }
     }
     $category = db_one('SELECT * FROM categories WHERE slug = ? AND is_active = 1', [$parts[0]]);
     if ($category) {

@@ -63,6 +63,12 @@ require ROOT_PATH . '/includes/header.php';
 <section class="section">
   <div class="container prose">
     <?php if ($isUae): ?>
+    <h2>UAE delivery guides by city</h2>
+    <div class="flag-list">
+      <?php foreach (require __DIR__ . '/../uae-cities.php' as $citySlug => $cityGuide): ?>
+      <a href="<?= e(SITE_URL.'/uae/'.$citySlug.'/') ?>"><?= e($cityGuide['name']) ?> · <span lang="ar" dir="rtl"><?= e($cityGuide['cityAr']) ?></span></a>
+      <?php endforeach; ?>
+    </div>
     <h2>Planning a laboratory order for Dubai</h2>
     <p>State where the shipment should reach you. A quote to Jebel Ali Port and a quote to a school in Dubai can cover different costs. Ask which freight, clearance and final delivery charges are included before comparing totals.</p>
     <ul>

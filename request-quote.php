@@ -4,6 +4,13 @@ require_once __DIR__ . '/includes/functions.php';
 require_once __DIR__ . '/includes/seo-functions.php';
 
 init_request();
+$deliveryHint = '';
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && is_string($_GET['destination'] ?? null)) {
+    $cityGuides = require __DIR__.'/includes/uae-cities.php';
+    if (isset($cityGuides[$_GET['destination']])) {
+        $deliveryHint = $cityGuides[$_GET['destination']]['name'].', UAE';
+    }
+}
 $prefill = (int)get('product');
 if ($prefill && $_SERVER['REQUEST_METHOD']==='GET' && !isset(rfq_basket()[$prefill])) {
     rfq_add($prefill, 1);
@@ -119,7 +126,7 @@ require __DIR__ . '/includes/header.php';
         </div>
         <div class="form-row">
           <div><label>WhatsApp</label><input name="whatsapp" value="<?= e(post('whatsapp')) ?>"></div>
-          <div><label>Delivery destination</label><input name="delivery_destination" value="<?= e(post('delivery_destination')) ?>"></div>
+          <div><label>Delivery destination</label><input name="delivery_destination" value="<?= e(post('delivery_destination', $deliveryHint)) ?>"></div>
         </div>
         <label>Product details (if not using the basket)</label>
         <textarea name="product_details"><?= e(post('product_details')) ?></textarea>

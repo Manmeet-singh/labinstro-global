@@ -101,11 +101,15 @@ function sitemap_xml(): string
             '0.6', updated: $r['updated_at']);
     }
 
+    $uaeCities = [];
     foreach (sitemap_rows("updated_at", "SELECT slug, {date} FROM countries WHERE is_active=1 AND robots LIKE 'index%'") as $r) {
         $xml .= url_el(
             SITE_URL . '/' . $r['slug'] . '/',
             'weekly',
             '0.7', updated: $r['updated_at']);
+        if ($r['slug'] === 'uae') {
+            $uaeCities = require __DIR__.'/includes/uae-cities.php';
+        }
     }
 
     foreach (sitemap_rows("updated_at", "SELECT slug, {date} FROM regions WHERE is_active=1 AND robots LIKE 'index%'") as $r) {
@@ -127,6 +131,14 @@ function sitemap_xml(): string
             '0.6', updated: $r['updated_at']);
     }
 
+    if ($uaeCities) {
+        foreach (db_all("SELECT cc.slug FROM country_category_pages cc JOIN countries co ON co.id=cc.country_id WHERE co.slug='uae' AND cc.is_active=1") as $existing) {
+            unset($uaeCities[$existing['slug']]);
+        }
+        foreach ($uaeCities as $slug => $city) {
+            $xml .= url_el(SITE_URL.'/uae/'.$slug.'/', 'monthly');
+        }
+    }
     $xml .= '</urlset>';
 
     return $xml;
