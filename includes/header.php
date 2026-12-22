@@ -121,7 +121,35 @@ if ($homeCss && !preg_match('~url\s*\(|@import|</style~i', $homeCss)): ?>
 
 <?php
 if (!empty($crumbs)):
-    echo breadcrumb_schema($crumbs);
+    // Preserve visible navigation. Only the final crumb can inherit the page URL.
+    $schemaCrumbs = [];
+    $siteRoot = rtrim(SITE_URL, '/');
+    $pagePath = explode('?', $_SERVER['REQUEST_URI'] ?? '', 2)[0];
+    $pageUrl = str_starts_with($pagePath, '/') ? $siteRoot . $pagePath : '';
+    if (preg_match('~<link rel="canonical" href="([^"]+)"~i', $headMeta, $canonicalMatch)) {
+        $candidate = html_entity_decode($canonicalMatch[1], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+        if (str_starts_with($candidate, $siteRoot . '/') && filter_var($candidate, FILTER_VALIDATE_URL)) {
+            $pageUrl = $candidate;
+        }
+    }
+    foreach ($crumbs as $key => $crumb) {
+        $label = trim((string)($crumb['name'] ?? ''));
+        $link = trim((string)($crumb['url'] ?? ''));
+        if (str_starts_with($link, '/') && !str_starts_with($link, '//')) {
+            $link = $siteRoot . $link;
+        }
+        if (!str_starts_with($link, $siteRoot . '/') || !filter_var($link, FILTER_VALIDATE_URL)) {
+            $link = $key === array_key_last($crumbs) ? $pageUrl : '';
+        }
+        if ($label !== '' && filter_var($link, FILTER_VALIDATE_URL)) {
+            $schemaCrumbs[] = ['name' => $label, 'url' => $link];
+        } elseif ($key === array_key_last($crumbs)) {
+            $schemaCrumbs = [];
+        }
+    }
+    if (count($schemaCrumbs) >= 2 && http_response_code() !== 404) {
+        echo breadcrumb_schema($schemaCrumbs);
+    }
 endif;
 ?>
 
