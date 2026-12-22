@@ -24,6 +24,12 @@ if ($country['slug'] === 'ethiopia') {
     if (!trim((string)$country['seo_title'])) $title = 'Laboratory Equipment Enquiries for Ethiopia | Labinstro Global';
     if (!trim((string)$country['meta_description'])) $description = 'Planning a laboratory in Ethiopia? Send your equipment list, quantities and delivery city to check availability and shipping options.';
 }
+$isUae = $country['slug'] === 'uae';
+if ($isUae) {
+    $heading = 'Laboratory equipment for Dubai and the UAE';
+    $title = trim((string)$country['seo_title']) ?: 'Laboratory Equipment for Dubai & the UAE | Labinstro Global';
+    $description = trim((string)$country['meta_description']) ?: 'Request an export quote for Dubai or another UAE emirate. Compare school lab equipment, glassware and scientific instruments and specify your delivery point.';
+}
 $meta = seo_meta([
     'title' => $title,
     'description' => $description ?: $heading.'. Browse products and request export pricing and shipping details for '.$country['name'].'.',
@@ -42,7 +48,7 @@ require ROOT_PATH . '/includes/header.php';
 <section class="country-hero">
   <div class="container">
     <p class="product-card__code"><?= e($country['country_code']) ?> · <?= e($country['currency_preference']) ?> · <?= e($country['target_language']) ?></p>
-    <h1><?= e($country['h1'] ?: ('Scientific Equipment Supplier in ' . $country['name'])) ?></h1>
+    <h1><?= e($country['h1'] ?: ($isUae ? $heading : 'Scientific Equipment Supplier in ' . $country['name'])) ?></h1>
     <p><?= e($country['intro_content']) ?></p>
     <?php if ($country['slug'] === 'ethiopia'): ?>
       <p>For deliveries to Ethiopia, include the destination city, quantities and any documentation requirements. Ask for a quotation that identifies freight terms and the proposed delivery point. <a href="<?= e(SITE_URL) ?>/shipping.php">Shipping information</a></p>
@@ -56,6 +62,20 @@ require ROOT_PATH . '/includes/header.php';
 </section>
 <section class="section">
   <div class="container prose">
+    <?php if ($isUae): ?>
+    <h2>Planning a laboratory order for Dubai</h2>
+    <p>State where the shipment should reach you. A quote to Jebel Ali Port and a quote to a school in Dubai can cover different costs. Ask which freight, clearance and final delivery charges are included before comparing totals.</p>
+    <ul>
+      <?php $uaeCategories = array_column($ccPages, 'slug'); ?>
+      <?php if (in_array('laboratory-equipment', $uaeCategories, true)): ?>
+      <li><a href="<?= e(SITE_URL) ?>/uae/laboratory-equipment/">School laboratory equipment</a> — plan quantities by practical group and check storage needs.</li>
+      <?php endif; ?>
+      <?php if (in_array('scientific-instruments', $uaeCategories, true)): ?>
+      <li><a href="<?= e(SITE_URL) ?>/uae/scientific-instruments/">Scientific instruments</a> — compare measurement ranges, accessories and documentation.</li>
+      <?php endif; ?>
+      <li><a href="<?= e(SITE_URL) ?>/distributor.php">UAE distributor enquiries</a> — tell us which institutions you supply, the product lines you cover and your expected order quantities.</li>
+    </ul>
+    <?php endif; ?>
     <?= $country['full_content'] ?>
     <h2>Request an export quote for <?= e($country['name']) ?></h2>
     <p>Include the product codes, quantities and destination city or port in <?= e($country['name']) ?>.

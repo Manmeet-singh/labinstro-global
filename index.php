@@ -11,7 +11,9 @@ $why = db_all('SELECT * FROM why_choose WHERE is_active=1 ORDER BY sort_order');
 $industries = db_all('SELECT * FROM industries WHERE is_active=1 ORDER BY sort_order');
 $blogs = db_all('SELECT * FROM blogs WHERE is_published=1 ORDER BY published_at DESC LIMIT 3');
 $regions = region_list_public();
-$countries = array_slice(country_list_public(), 0, 12);
+$markets = country_list_public();
+$countries = array_slice($markets, 0, 12);
+$showUae = in_array('uae', array_column($markets, 'slug'), true);
 
 $meta = seo_meta([
     'title' => setting('seo_title'),
@@ -818,14 +820,16 @@ require __DIR__ . '/includes/header.php';
       <h2>Global presence</h2>
 
       <p>
-        Country and region pages are maintained with distinct copy —
-        not auto-generated spam. Open a market page to RFQ with source tracking.
+        Choose your delivery destination for product guides and quotation details.
+        <?php if ($showUae): ?>
+          <a href="<?= e(SITE_URL) ?>/uae/">Laboratory equipment for Dubai and the UAE</a>
+        <?php endif; ?>
       </p>
 
 
       <div class="flag-list">
 
-        <?php foreach ($countries as $c): ?>
+        <?php foreach ($countries as $c): if ($c['slug'] === 'uae') continue; ?>
 
         <a href="<?= SITE_URL ?>/<?= e($c['slug']) ?>/">
           <?= e($c['name']) ?>
