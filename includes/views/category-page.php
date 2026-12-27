@@ -6,6 +6,15 @@ declare(strict_types=1);
 
 $pageNum = max(1, (int)get('page', '1'));
 
+$subs = db_all(
+    'SELECT *
+     FROM subcategories
+     WHERE category_id = ?
+     AND is_active = 1
+     ORDER BY sort_order, name',
+    [(int)$category['id']]
+);
+
 /* =========================================
    SUBCATEGORY PAGE
 ========================================= */
@@ -105,16 +114,14 @@ else {
 
     $pg = paginate($total, $pageNum, 12);
 
-    $items = db_all(
-        'SELECT *
-         FROM products
-         WHERE is_active = 1
-         AND category_id = ?
-         ORDER BY sort_order, name
-         LIMIT ' . (int)$pg['per'] . '
-         OFFSET ' . (int)$pg['offset'],
+    $showProducts = !$subs || $pageNum > 1 || get('view') === 'products';
+    $items = $showProducts ? db_all(
+        'SELECT * FROM products
+         WHERE is_active = 1 AND category_id = ?
+         ORDER BY sort_order, name, id
+         LIMIT ' . (int)$pg['per'] . ' OFFSET ' . (int)$pg['offset'],
         [(int)$category['id']]
-    );
+    ) : [];
 
     $h1 = (string)$category['name'];
 
@@ -164,15 +171,6 @@ else {
    SUBCATEGORIES
 ========================================= */
 
-$subs = db_all(
-    'SELECT *
-     FROM subcategories
-     WHERE category_id = ?
-     AND is_active = 1
-     ORDER BY sort_order, name',
-    [(int)$category['id']]
-);
-
 /* Related subcategories */
 
 $relatedSubs = [];
@@ -200,6 +198,10 @@ if ($guide) {
     $source = $subSubcategory ?? $subcategory ?? $category;
     if (trim((string)($source['seo_title'] ?? '')) === '') $title = $guide[0];
     if (trim((string)($source['meta_description'] ?? '')) === '') $desc = $guide[1];
+}
+if (!$subcategory && $subs && $showProducts && $pageNum === 1) {
+    $canonical = $base . '?view=products';
+    $title = 'All Products | ' . $title;
 }
 if ($pageNum > 1) {
     $canonical = $base . '?page=' . $pageNum;
@@ -374,27 +376,27 @@ require ROOT_PATH . '/includes/header.php';
         <?php endif; ?>
 
 
-        <!-- Subcategory links -->
-
-        <?php if (!empty($subs)): ?>
-
-            <div
-                class="flag-list"
-                style="margin-top:16px"
-            >
-
-                <?php foreach ($subs as $s): ?>
-
-                    <a href="<?= SITE_URL ?>/<?= e($category['slug']) ?>/<?= e($s['slug']) ?>/">
-
-                        <?= e($s['name']) ?>
-
-                    </a>
-
-                <?php endforeach; ?>
-
-            </div>
-
+        <?php if ($subs): ?>
+            <style>
+              .catalogue-switch{display:flex;flex-wrap:wrap;gap:6px;margin:22px 0 0}
+              .catalogue-switch a,.catalogue-options a{display:flex;align-items:center;border:1px solid #cfdeea;border-radius:6px;background:#fff;color:#082c49;font-weight:600;text-decoration:none;min-height:46px;padding:10px 16px}
+              .catalogue-switch a[aria-current=page]{background:#0b5088;color:white;border-color:#0b5088}
+              .catalogue-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:12px;margin-top:20px}
+              .catalogue-options a{justify-content:space-between;gap:12px;min-height:66px;overflow-wrap:anywhere}
+              .catalogue-options span{color:#0b609d;font-size:20px}
+              .catalogue-options a:hover,.catalogue-switch a:not([aria-current]):hover{background:#edf6ff;border-color:#0b5088}
+            </style>
+            <nav class="catalogue-switch" aria-label="Browse <?= e($h1) ?>">
+                <a href="<?= e($base) ?>"<?= !$showProducts ? ' aria-current="page"' : '' ?>>Categories (<?= count($subs) ?>)</a>
+                <a href="<?= e($base) ?>?view=products"<?= $showProducts ? ' aria-current="page"' : '' ?>>All Products (<?= $total ?>)</a>
+            </nav>
+            <?php if (!$showProducts): ?>
+                <nav class="catalogue-options" aria-label="Subcategories">
+                    <?php foreach ($subs as $s): ?>
+                        <a href="<?= e($base . $s['slug'] . '/') ?>"><?= e($s['name']) ?><span aria-hidden="true">→</span></a>
+                    <?php endforeach; ?>
+                </nav>
+            <?php endif; ?>
         <?php endif; ?>
 
     </div>
@@ -405,6 +407,8 @@ require ROOT_PATH . '/includes/header.php';
 <!-- =========================================
      CATEGORY PRODUCTS
 ========================================= -->
+
+<?php if ($showProducts): ?>
 
 <section class="section">
 
@@ -438,7 +442,7 @@ require ROOT_PATH . '/includes/header.php';
 
             <?php if (!empty($pg)): ?>
 
-                <?= pagination_html($pg, $base) ?>
+                <?= pagination_html($pg, $subs ? $base . '?view=products' : $base) ?>
 
             <?php endif; ?>
 
@@ -448,6 +452,7 @@ require ROOT_PATH . '/includes/header.php';
     </div>
 
 </section>
+<?php endif; ?>
 
 
 <?php endif; ?>
