@@ -339,15 +339,26 @@ require __DIR__ . '/includes/header.php';
         <div>
 
             <style>
-                /* Fit the full photo at rest. The magnifier sets its own inline transform. */
-                .gallery-main #gallery-main {
-                    width: 85% !important;
-                    height: 85% !important;
+                @media (min-width: 761px) {
+                    .container.product-layout {
+                        grid-template-columns: minmax(0, 36fr) minmax(0, 64fr);
+                    }
+                    .product-layout .gallery-main { height: 370px; }
+                }
+                .product-layout > :first-child { min-width: 0; }
+                /* Leave a separate row for Zoom, including on square photos. */
+                .product-layout .gallery-main {
                     box-sizing: border-box;
-                    padding: 0;
+                    padding: 12px 14px 54px;
+                }
+                .gallery-main #gallery-main {
+                    width: 100% !important;
+                    height: 100% !important;
                     object-fit: contain !important;
+                    object-position: center;
                     transform: none;
                 }
+                .gallery-main button[aria-controls="gallery-main"] { bottom: 6px !important; }
             </style>
             <div class="gallery-main">
 
