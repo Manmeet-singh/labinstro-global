@@ -338,6 +338,17 @@ require __DIR__ . '/includes/header.php';
         <!-- LEFT SIDE: PRODUCT IMAGE -->
         <div>
 
+            <style>
+                /* Fit the full photo at rest. The magnifier sets its own inline transform. */
+                .gallery-main #gallery-main {
+                    width: 85% !important;
+                    height: 85% !important;
+                    box-sizing: border-box;
+                    padding: 0;
+                    object-fit: contain !important;
+                    transform: none;
+                }
+            </style>
             <div class="gallery-main">
 
                 <img
