@@ -93,6 +93,28 @@ $events=[];
 if (db_one("SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='sales_mail_events'")) {
     $events=db_all('SELECT * FROM sales_mail_events ORDER BY id DESC LIMIT 10');
 }
+// Check this web request, without exposing cached script names or other sites' statistics.
+$opcacheReport = (static function (): string {
+    if (!extension_loaded('Zend OPcache')) {
+        return 'Not loaded for this PHP version. Ask your host about enabling the extension.';
+    }
+    $enabled = ini_get('opcache.enable');
+    if ($enabled !== false && filter_var($enabled, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE) === false) {
+        return 'Disabled in PHP settings. Ask your host about enabling OPcache for this domain.';
+    }
+    if (function_exists('opcache_get_status')) {
+        try {
+            // Shared hosting may restrict this API and emit a warning.
+            $status = @opcache_get_status(false);
+            if (isset($status['opcache_enabled'])) {
+                return $status['opcache_enabled'] ? 'Active' : 'Inactive for this request';
+            }
+        } catch (Throwable $ignored) {
+            // Keep the rest of the audit available if the host blocks the check.
+        }
+    }
+    return 'Status unavailable. The extension is loaded, but the host may restrict status checks.';
+})();
 require __DIR__.'/layout-start.php';
 ?>
 <style>
@@ -104,6 +126,12 @@ require __DIR__.'/layout-start.php';
 .audit table{width:100%;min-width:550px}.audit p{line-height:1.5}.audit h2{font-size:20px}
 </style>
 <div class="audit">
+<section id="php-status">
+<h2>PHP server status</h2>
+<p><b>OPcache</b> · <?= e($opcacheReport) ?></p>
+<p>PHP <?= e(PHP_VERSION) ?> · <?= PHP_SAPI === 'fpm-fcgi' ? 'PHP-FPM' : e(PHP_SAPI) ?> · Memory limit <?= e((string)ini_get('memory_limit')) ?></p>
+<small>Checked on this page load. OPcache speeds up PHP execution. Browser and CDN caching are separate.</small>
+</section>
 <section id="seo">
 <h2>SEO Manager</h2>
 <h3>Latest IndexNow submission</h3>
