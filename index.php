@@ -457,6 +457,8 @@ require __DIR__ . '/includes/header.php';
     font-size: 1rem;
     margin: 0 0 6px;
 }
+.home .range-guides { padding-left: 1.2rem; margin: .75rem 0 0; }
+.home .range-guides a { display: inline-block; color: #084876; text-decoration: underline; padding: .25rem 0; }
 .home .product-card__code { color: #a3491b; }
 .destination-links a { text-decoration: underline; text-underline-offset: .15em; }
 .btn.btn-accent, .rfq-count span { background: #a3491b; color: white; }
@@ -550,6 +552,19 @@ require __DIR__ . '/includes/header.php';
     </p>
 
 
+    <?php
+    // Link only to published ranges that have a buying guide.
+    $buyingGuides = require __DIR__ . '/includes/catalogue-guides.php';
+    $guideLinks = [];
+    foreach ($navCats as $department) {
+        foreach ($department['subcategories'] ?? [] as $range) {
+            $path = $department['slug'].'/'.$range['slug'].'/';
+            if (isset($buyingGuides[$path]) && str_starts_with(strtolower($range['robots'] ?? 'index'), 'index')) {
+                $guideLinks[$department['slug']][$path] = $range['name'];
+            }
+        }
+    }
+    ?>
     <div class="cat-grid">
 
       <?php foreach ($cats as $c): ?>
@@ -571,6 +586,13 @@ require __DIR__ . '/includes/header.php';
         <a href="<?= SITE_URL ?>/<?= e($c['slug']) ?>/">
           Explore range
         </a>
+        <?php if (!empty($guideLinks[$c['slug']])): ?>
+          <ul class="range-guides">
+            <?php foreach ($guideLinks[$c['slug']] as $path => $label): ?>
+              <li><a href="<?= e(SITE_URL.'/'.$path) ?>"><?= e($label) ?></a></li>
+            <?php endforeach; ?>
+          </ul>
+        <?php endif; ?>
 
       </article>
 

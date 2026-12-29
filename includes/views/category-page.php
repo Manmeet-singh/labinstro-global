@@ -193,7 +193,8 @@ if ($pageNum > $pg['pages']) {
     render_404();
 }
 $guides = require ROOT_PATH . '/includes/catalogue-guides.php';
-$guide = $guides[substr($base, strlen(SITE_URL) + 1)] ?? null;
+$guidePath = substr($base, strlen(SITE_URL) + 1);
+$guide = $guides[$guidePath] ?? null;
 if ($guide) {
     $source = $subSubcategory ?? $subcategory ?? $category;
     if (trim((string)($source['seo_title'] ?? '')) === '') $title = $guide[0];
@@ -468,7 +469,7 @@ if ($guide && $pageNum === 1): ?>
   <div class="container prose">
     <h2>Choosing <?= e($h1) ?></h2>
     <p><?= e($guide[2]) ?></p>
-    <a href="<?= e(SITE_URL) ?>/request-quote.php">Request a quotation for <?= e($h1) ?></a>
+    <a href="<?= e(SITE_URL) ?>/request-quote.php?range=<?= rawurlencode($guidePath) ?>">Request a quotation for <?= e($h1) ?></a>
   </div>
 </section>
 <?php endif;

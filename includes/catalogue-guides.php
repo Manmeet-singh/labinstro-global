@@ -30,4 +30,34 @@ return [
         "Looking for bitumen testing equipment? Share the binder test method and standard your laboratory follows to request suitable options.",
         "For asphalt testing, distinguish tests on the bitumen binder from tests on the finished asphalt mixture. State the material and applicable standard so the supplier can confirm which instrument you need.",
     ],
+    "laboratory-glassware/" => [
+        "Laboratory Glassware for Teaching and Research | Labinstro Global",
+        "Compare laboratory glassware for mixing, measuring and storage. Request a quotation by vessel type, capacity and pack size.",
+        "For mixing, compare beakers and conical flasks. For measured volumes, specify the required tolerance and whether the vessel should contain or deliver the marked volume. List quantities in pieces or packs.",
+    ],
+    "laboratory-glassware/beakers/" => [
+        "Laboratory Beakers | Labinstro Global",
+        "Request a quote for laboratory beakers by capacity, form, material and pack size.",
+        "A low-form beaker has a wider base than a tall-form beaker of similar capacity. Check the available shelf height and specify whether you need a pouring spout. Beaker markings give approximate volumes.",
+    ],
+    "laboratory-glassware/measuring-cylinders/" => [
+        "Graduated Measuring Cylinders | Labinstro Global",
+        "Compare measuring cylinders by capacity, graduation interval, accuracy class and base design.",
+        "Specify the smallest graduation you need to read as well as the maximum volume. Ask for the stated tolerance at that capacity and whether calibration documents are available.",
+    ],
+    "laboratory-glassware/volumetric-flasks/" => [
+        "Volumetric Flasks | Labinstro Global",
+        "Request volumetric flasks by nominal volume, accuracy class, stopper type and certification needs.",
+        "For replacement flasks, check the stopper size and material against your existing set. If your purchasing specification requires certificates, state whether you need batch or individual documentation.",
+    ],
+    "biology-lab-equipment/human-anatomy-models/" => [
+        "Human Anatomy Models for Teaching | Labinstro Global",
+        "Compare anatomy teaching models by scale, removable parts, display stand and labelling requirements.",
+        "For a lecture hall, specify the viewing distance and preferred model height. For group work, list the parts students need to remove and whether each group needs a separate model and identification key.",
+    ],
+    "biology-lab-equipment/microscopes/" => [
+        "Biology Teaching Microscopes | Labinstro Global",
+        "Request a classroom microscope quotation by objective range, viewing head, illumination and number of stations.",
+        "List the objectives and eyepieces needed for each workstation. If you plan to display images to the class, include your camera connection and display requirements.",
+    ],
 ];

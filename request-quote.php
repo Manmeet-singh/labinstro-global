@@ -18,12 +18,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && is_string($_GET['destination'] ?? nu
         }
     }
 }
+$rangeHint = '';
+if (is_string($_GET['range'] ?? null)) {
+    $guides = require __DIR__.'/includes/catalogue-guides.php';
+    if (isset($guides[$_GET['range']])) {
+        $rangeHint = explode(' | ', $guides[$_GET['range']][0])[0];
+    }
+}
 $prefill = (int)get('product');
 if ($prefill && $_SERVER['REQUEST_METHOD']==='GET' && !isset(rfq_basket()[$prefill])) {
     rfq_add($prefill, 1);
 }
 $done = $_SESSION['receipt'] ?? null;
 unset($_SESSION['receipt']);
+$basket = rfq_basket();
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
     $name = post('full_name');
@@ -34,7 +42,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if ($name === '' || $company === '' || $country === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $errors[] = 'Please complete name, company, country and a valid email.';
     }
-    $basket = rfq_basket();
+    // Use only products from the server-side basket. Keep older forms working.
+    if (isset($_POST['basket_review']) || isset($_POST['basket_qty'])) {
+        $quantities = $_POST['basket_qty'] ?? [];
+        if (!is_array($quantities) || count($quantities) !== count($basket)) {
+            $errors[] = 'Your basket changed. Please review the products before submitting.';
+        } else {
+            foreach ($basket as $key => $line) {
+                $qty = filter_var($quantities[$line['id']] ?? null, FILTER_VALIDATE_INT,
+                    ['options' => ['min_range' => 1, 'max_range' => 999999]]);
+                if ($qty === false) {
+                    $errors[] = 'Review the basket and enter a quantity from 1 to 999999 for each item.';
+                    break;
+                }
+                $basket[$key]['qty'] = $qty;
+            }
+        }
+    }
     if (!$basket && post('product_details') === '') {
         $errors[] = 'Add products to the RFQ basket or describe the items required.';
     }
@@ -89,7 +113,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         flash_set('error', implode(' ', $errors));
     }
 }
-$basket = rfq_basket();
 $meta = seo_meta(['title' => 'Request a Quote | LABINSTRO GLOBAL', 'description' => 'Submit an RFQ for scientific and laboratory equipment export.', 'canonical' => SITE_URL . '/request-quote.php']);
 $crumbs = [['name'=>'Home','url'=>SITE_URL.'/'],['name'=>'Request a Quote']];
 require __DIR__ . '/includes/header.php';
@@ -120,32 +143,39 @@ require __DIR__ . '/includes/header.php';
         <?= csrf_field() ?>
         <input type="hidden" name="source_url" value="<?= e(current_url()) ?>">
         <input type="hidden" name="source_page" value="request-quote">
+        <input type="hidden" name="basket_review" value="1">
+        <?php foreach ($basket as $line): ?>
+          <div class="form-row">
+            <label for="qty-<?= (int)$line['id'] ?>"><?= e($line['name']) ?> (<?= e((string)$line['product_code']) ?>) · Quantity</label>
+            <input id="qty-<?= (int)$line['id'] ?>" name="basket_qty[<?= (int)$line['id'] ?>]" type="number" min="1" max="999999" required value="<?= (int)$line['qty'] ?>">
+          </div>
+        <?php endforeach; ?>
         <div class="form-row">
-          <div><label>Full name *</label><input name="full_name" required value="<?= e(post('full_name')) ?>"></div>
-          <div><label>Company name *</label><input name="company_name" required value="<?= e(post('company_name')) ?>"></div>
+          <div><label for="rfq-full_name">Full name *</label><input name="full_name" id="rfq-full_name" required value="<?= e(post('full_name')) ?>"></div>
+          <div><label for="rfq-company_name">Company name *</label><input name="company_name" id="rfq-company_name" required value="<?= e(post('company_name')) ?>"></div>
         </div>
         <div class="form-row">
-          <div><label>Country *</label><input name="country" required value="<?= e(post('country')) ?>"></div>
-          <div><label>City</label><input name="city" value="<?= e(post('city')) ?>"></div>
+          <div><label for="rfq-country">Country *</label><input name="country" id="rfq-country" required value="<?= e(post('country')) ?>"></div>
+          <div><label for="rfq-city">City</label><input name="city" id="rfq-city" value="<?= e(post('city')) ?>"></div>
         </div>
         <div class="form-row">
-          <div><label>Email *</label><input type="email" name="email" required value="<?= e(post('email')) ?>"></div>
-          <div><label>Phone</label><input name="phone" value="<?= e(post('phone')) ?>"></div>
+          <div><label for="rfq-email">Email *</label><input type="email" name="email" id="rfq-email" required value="<?= e(post('email')) ?>"></div>
+          <div><label for="rfq-phone">Phone</label><input name="phone" id="rfq-phone" value="<?= e(post('phone')) ?>"></div>
         </div>
         <div class="form-row">
-          <div><label>WhatsApp</label><input name="whatsapp" value="<?= e(post('whatsapp')) ?>"></div>
-          <div><label>Delivery destination</label><input name="delivery_destination" value="<?= e(post('delivery_destination', $deliveryHint)) ?>"></div>
+          <div><label for="rfq-whatsapp">WhatsApp</label><input name="whatsapp" id="rfq-whatsapp" value="<?= e(post('whatsapp')) ?>"></div>
+          <div><label for="rfq-delivery_destination">Delivery destination</label><input name="delivery_destination" id="rfq-delivery_destination" placeholder="City, postal code or port, country" value="<?= e(post('delivery_destination', $deliveryHint)) ?>"></div>
         </div>
-        <label>Product details (if not using the basket)</label>
-        <textarea name="product_details"><?= e(post('product_details')) ?></textarea>
+        <label for="rfq-product_details">Product details (if not using the basket)</label>
+        <textarea name="product_details" id="rfq-product_details"><?= e(post('product_details', $rangeHint)) ?></textarea>
         <div class="form-row">
-          <div><label>Quantity (free-text line)</label><input type="number" name="quantity" min="1" value="<?= e(post('quantity','1')) ?>"></div>
+          <div><label for="rfq-quantity">Quantity (free-text line)</label><input type="number" name="quantity" id="rfq-quantity" min="1" value="<?= e(post('quantity','1')) ?>"></div>
           <div></div>
         </div>
-        <label>Specifications required</label>
-        <textarea name="specifications_required"><?= e(post('specifications_required')) ?></textarea>
-        <label>Message</label>
-        <textarea name="message"><?= e(post('message')) ?></textarea>
+        <label for="rfq-specifications_required">Specifications required</label>
+        <textarea name="specifications_required" id="rfq-specifications_required"><?= e(post('specifications_required')) ?></textarea>
+        <label for="rfq-message">Message</label>
+        <textarea name="message" id="rfq-message"><?= e(post('message')) ?></textarea>
         <div class="form-actions">
           <button class="btn btn-primary" type="submit">Submit RFQ</button>
           <a class="btn btn-outline" href="<?= SITE_URL ?>/rfq.php">Edit basket</a>
