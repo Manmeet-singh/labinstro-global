@@ -1,5 +1,5 @@
 <?php
-return [
+$guides = [
     "lab-furniture/laboratory-tables/balance-table/" => [
         "Anti-Vibration Balance Tables | Labinstro Global",
         "Compare open-frame, drawer and cabinet balance tables. Share your balance dimensions and available space for a quotation.",
@@ -61,3 +61,14 @@ return [
         "List the objectives and eyepieces needed for each workstation. If you plan to display images to the class, include your camera connection and display requirements.",
     ],
 ];
+
+// The catalogue can use either the original or the revised range slugs.
+$guides['laboratory-glassware/measuring-cylinder/'] = $guides['laboratory-glassware/measuring-cylinders/'];
+$guides['laboratory-glassware/measuring-volumetric-flasks/'] = $guides['laboratory-glassware/volumetric-flasks/'];
+$guides['biology-lab-equipment/microscopes-and-microscopy-equipment/'] = $guides['biology-lab-equipment/microscopes/'];
+$guides['laboratory-glassware/beakers-conical-flasks/'] = [
+    "Laboratory Beakers and Conical Flasks | Labinstro Global",
+    "Compare laboratory beakers and conical flasks by shape, capacity and closure. Request a quotation for individual pieces or packs.",
+    "A wide beaker opening makes it easier to stir and transfer material. A conical flask has a narrower neck for swirling liquids. Specify the working volume, glass type and any stopper or joint size you need.",
+];
+return $guides;

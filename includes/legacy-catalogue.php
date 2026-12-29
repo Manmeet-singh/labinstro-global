@@ -5,6 +5,49 @@ declare(strict_types=1);
 function redirect_legacy_catalogue(string $source): void
 {
     if (!in_array($_SERVER['REQUEST_METHOD'], ['GET','HEAD'], true)) return;
+    // Only handle known, retired paths. A target must still have catalogue items.
+    $source = rawurldecode($source);
+    $renamed = [
+        'biology-lab-equipment/botany-models' => 'biology-lab-equipment/botany-models-and-teaching-aids',
+        'biology-lab-equipment/zoology-models' => 'biology-lab-equipment/zoology-models-and-teaching-aids',
+        'biology-lab-equipment/microscope-slides' => 'biology-lab-equipment/microscope-slides-and-accessories',
+        'biology-lab-equipment/microscopes' => 'biology-lab-equipment/microscopes-and-microscopy-equipment',
+        'biology-lab-equipment/filtration-glassware' => 'laboratory-glassware/filtration-glassware',
+        'educational-equipment/biology-kits' => 'biology-lab-equipment/biology-educational-kits',
+        'laboratory-furniture' => 'lab-furniture',
+        'laboratory-furniture/chemical-storage-cabinets' => 'lab-furniture/laboratory-storage-furniture/chemical-storage-cabinet',
+        'laboratory-furniture/instrument-tables' => 'lab-furniture/laboratory-tables/instrument-table',
+        'laboratory-furniture/laboratory-sinks' => 'lab-furniture/laboratory-sink-units',
+        'laboratory-furniture/reagent-racks' => 'lab-furniture/reagent-racks-shelving',
+        'laboratory-glassware/2-stoppers' => 'laboratory-glassware/stoppers',
+        'laboratory-glassware/beakers' => 'laboratory-glassware/beakers-conical-flasks',
+        'laboratory-glassware/conical-flasks' => 'laboratory-glassware/beakers-conical-flasks',
+        'laboratory-glassware/laboratory-glassware-standard-joints' => 'laboratory-glassware/standard-joints',
+        'laboratory-glassware/measuring-cylinders' => 'laboratory-glassware/measuring-cylinder',
+        'laboratory-glassware/round-bottom-flasks' => 'laboratory-glassware/round-flat-bottom-flasks',
+        'laboratory-glassware/volumetric-flasks' => 'laboratory-glassware/measuring-volumetric-flasks',
+        'laboratory-instruments/centrifuges' => 'biology-lab-equipment/centrifuges',
+        'laboratory-instruments/incubators' => 'biology-lab-equipment/incubators',
+        'physics-lab-equipment/electricity-equipment' => 'physics-lab-equipment/electricity',
+        'physics-lab-equipment/light-equipment' => 'physics-lab-equipment/light',
+        'physics-lab-equipment/mechanics-equipment' => 'physics-lab-equipment/mechanics',
+    ];
+    if (isset($renamed[$source])) {
+        $target = $renamed[$source];
+        $parts = explode('/', $target);
+        $sql = 'SELECT c.id FROM categories c JOIN products p ON p.category_id=c.id AND p.is_active=1';
+        $where = ' WHERE c.slug=? AND c.is_active=1';
+        if (isset($parts[1])) {
+            $sql .= ' JOIN subcategories s ON s.id=p.subcategory_id AND s.category_id=c.id';
+            $where .= ' AND s.slug=? AND s.is_active=1';
+        }
+        if (isset($parts[2])) {
+            $sql .= ' JOIN sub_subcategories t ON t.id=p.sub_subcategory_id AND t.category_id=c.id AND t.subcategory_id=s.id';
+            $where .= ' AND t.slug=? AND t.is_active=1';
+        }
+        if (!db_one($sql.$where.' LIMIT 1', $parts)) return;
+        send_catalogue_redirect($target);
+    }
     // Historical path => [public target, required SKU when removed from slug].
     $routes = [
         'adapter-socket-rubber-tubing-straight-ligla3-26' => ['product/adapter-socket-rubber-tubing-straight', 'ligla3-26'],
@@ -33,7 +76,6 @@ function redirect_legacy_catalogue(string $source): void
         'products/squibb-shape-separating-funnel-glass-stop-cock-liglc1-01' => ['product/squibb-shape-separating-funnel-glass-stop-cock', 'liglc1-01'],
     ];
     // Only the literal template instruction may be removed from a product URL.
-    $source = rawurldecode($source);
     if (preg_match('~^product/([a-z0-9-]+)/To be set to the final published HTTPS product page URL\.$~iD', $source, $m)) {
         $routes[$source] = ['product/'.public_product_slug(strtolower($m[1])), ''];
     }
@@ -56,6 +98,11 @@ function redirect_legacy_catalogue(string $source): void
             WHERE c.slug=? AND s.slug=? AND c.is_active=1 AND s.is_active=1', [$parent,$leaf]);
         if (!$row) return;
     }
+    send_catalogue_redirect($target);
+}
+
+function send_catalogue_redirect(string $target): void
+{
     $query = $_GET;
     unset($query['_route'], $query['slug']);
     $location = rtrim(SITE_URL,'/').'/'.$target.'/';
