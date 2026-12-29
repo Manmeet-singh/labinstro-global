@@ -451,6 +451,14 @@ require __DIR__ . '/includes/header.php';
 @media (prefers-reduced-motion: reduce) {
     .home-banner-slider .home-banner-slide.active { animation: none; }
 }
+.home .cat-card h2 {
+    font: inherit;
+    font-weight: 700;
+    font-size: 1rem;
+    margin: 0 0 6px;
+}
+.home .product-card__code { color: #a3491b; }
+.destination-links a { text-decoration: underline; text-underline-offset: .15em; }
 .btn.btn-accent, .rfq-count span { background: #a3491b; color: white; }
 
 @media (max-width: 991px) {
@@ -552,9 +560,9 @@ require __DIR__ . '/includes/header.php';
           <?= e(mb_substr($c['name'], 0, 1)) ?>
         </div>
 
-        <h3>
+        <h2>
           <?= e($c['name']) ?>
-        </h3>
+        </h2>
 
         <p>
           <?= e($c['short_description']) ?>
@@ -819,7 +827,7 @@ require __DIR__ . '/includes/header.php';
 
       <h2>Global presence</h2>
 
-      <p>
+      <p class="destination-links">
         Choose your delivery destination for product guides and quotation details.
         <?php if ($showUae): ?>
           <a href="<?= e(SITE_URL) ?>/uae/dubai/">Dubai lab equipment and purchasing checklist</a> · <a href="<?= e(SITE_URL) ?>/uae/">All UAE destinations</a>

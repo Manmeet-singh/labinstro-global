@@ -109,7 +109,7 @@ if ($homeCss && !preg_match('~url\s*\(|@import|</style~i', $homeCss)): ?>
 <link rel="stylesheet" href="<?= SITE_URL ?>/assets/css/style.css?v=<?= is_file($stylePath) ? filemtime($stylePath) : 0 ?>">
 <?php endif; ?>
 
-<script defer src="<?= SITE_URL ?>/assets/js/catalogue.js?v=2"></script>
+<script defer src="<?= SITE_URL ?>/assets/js/catalogue.js?v=3"></script>
 <style>
 .header-search{position:relative} #matches{position:absolute;top:100%;left:0;width:100%;background:white;box-shadow:0 8px 24px #08274433;z-index:2000;max-height:45vh;overflow:auto}
 #matches a{display:block;padding:10px;color:#082744} #matches a:hover,#matches [aria-selected=true]{background:#e9f5ff}
