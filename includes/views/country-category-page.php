@@ -31,6 +31,7 @@ if ($isImportNote($description)) $description = $introText;
 if ($title === trim((string)($country['seo_title'] ?? ''))) {
     $title = $topic.' quotes for '.$country['name'].' | Labinstro Global';
 }
+$marketQuote = SITE_URL.'/request-quote.php?'.http_build_query(['market'=>$country['slug'],'section'=>$cc['slug']]);
 $meta = seo_meta([
     'title' => $title,
     'description' => $description ?: $heading.'. Browse products and request export pricing and shipping details for '.$country['name'].'.',
@@ -51,7 +52,7 @@ require_once ROOT_PATH . '/includes/guide-links.php';
     <h1><?= e($cc['h1'] ?: $heading) ?></h1>
     <p><?= e($introText) ?></p>
     <div class="hero-actions">
-      <a class="btn btn-primary" href="<?= SITE_URL ?>/request-quote.php">Request a Quote</a>
+      <a class="btn btn-primary" href="<?= e($marketQuote) ?>">Request a Quote</a>
       <a class="btn btn-outline" href="<?= SITE_URL ?>/<?= e($cc['category_slug']) ?>/">Full category catalogue</a>
     </div>
   </div>
@@ -62,12 +63,12 @@ require_once ROOT_PATH . '/includes/guide-links.php';
     <h2>How much glassware does a Dubai school lab need?</h2>
     <p>Start with the largest class using the lab at one time. For 24 students working in pairs, allow 12 sets. If each pair needs two 250 mL beakers and one 100 mL flask, list 24 beakers and 12 flasks before adding spares.</p>
     <p>Choose <?= guide_range_link($navCats, '/laboratory-glassware/beakers-conical-flasks/', 'beakers and conical flasks') ?> by capacity. For shared kits, measure the narrowest aisle before selecting a <?= guide_range_link($navCats, '/lab-furniture/mobile-laboratory-furniture/mobile-storage-trolley/', 'mobile storage trolley') ?>.</p>
-    <p>For a <a href="<?= e(SITE_URL) ?>/request-quote.php">school lab quotation</a>, include the campus location, quantities by size and the date equipment is needed. List teacher demonstration items separately.</p>
+    <p>For a <a href="<?= e($marketQuote) ?>">school lab quotation</a>, include the campus location, quantities by size and the date equipment is needed. List teacher demonstration items separately.</p>
     <?php elseif ($uaeGuide === 'scientific-instruments'): ?>
     <h2>Comparing instrument quotes for a Dubai laboratory</h2>
     <p>For a balance, list the maximum load including the container, the smallest reading you need and the accuracy your method requires. Check the instrument footprint before selecting a <?= guide_range_link($navCats, '/lab-furniture/laboratory-tables/balance-table/', 'balance table') ?>.</p>
     <p>For <?= guide_range_link($navCats, '/biology-lab-equipment/microscopes-and-microscopy-equipment/', 'microscopes') ?>, specify the sample type, objective lenses and whether you need a camera. Ask which accessories the quoted model includes.</p>
-    <p>In your <a href="<?= e(SITE_URL) ?>/request-quote.php">instrument quotation request</a>, specify the UAE delivery location and any calibration certificate or traceability requirements so availability can be checked before purchase.</p>
+    <p>In your <a href="<?= e($marketQuote) ?>">instrument quotation request</a>, specify the UAE delivery location and any calibration certificate or traceability requirements so availability can be checked before purchase.</p>
     <?php endif; ?>
     <?php if (in_array($uaeGuide, ['laboratory-equipment', 'scientific-instruments'], true)): ?>
     <p><a href="<?= e(SITE_URL) ?>/uae/">Dubai and UAE delivery and distributor information</a></p>

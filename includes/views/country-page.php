@@ -30,6 +30,17 @@ if ($isUae) {
     $title = trim((string)$country['seo_title']) ?: 'Laboratory Equipment for Dubai & the UAE | Labinstro Global';
     $description = trim((string)$country['meta_description']) ?: 'Request an export quote for Dubai or another UAE emirate. Compare school lab equipment, glassware and scientific instruments and specify your delivery point.';
 }
+$marketGuide = (require ROOT_PATH.'/includes/export-markets.php')[$country['slug']] ?? null;
+$marketQuote = SITE_URL.'/request-quote.php?market='.rawurlencode($country['slug']);
+if ($marketGuide) {
+    $stockTitle = 'Scientific Equipment Exporter to '.$country['name'];
+    if (!$country['seo_title'] || $title === $stockTitle.' | LABINSTRO GLOBAL') {
+        $title = 'Laboratory Equipment for '.$country['name'].' | Export Quotes & Delivery';
+    }
+    if (!$country['meta_description'] || str_starts_with($description, 'LABINSTRO GLOBAL is a scientific equipment exporter serving buyers in ')) {
+        $description = excerpt('Request a lab equipment quote for '.$country['name'].'. '.$marketGuide['copy'], 160);
+    }
+}
 $meta = seo_meta([
     'title' => $title,
     'description' => $description ?: $heading.'. Browse products and request export pricing and shipping details for '.$country['name'].'.',
@@ -54,7 +65,7 @@ require ROOT_PATH . '/includes/header.php';
       <p>For deliveries to Ethiopia, include the destination city, quantities and any documentation requirements. Ask for a quotation that identifies freight terms and the proposed delivery point. <a href="<?= e(SITE_URL) ?>/shipping.php">Shipping information</a></p>
     <?php endif; ?>
     <div class="hero-actions">
-      <a class="btn btn-primary" href="<?= SITE_URL ?>/request-quote.php">Request a Quote</a>
+      <a class="btn btn-primary" href="<?= e($marketQuote) ?>">Request a Quote</a>
       <a class="btn btn-outline" href="<?= SITE_URL ?>/distributor.php">Become a Distributor</a>
       <a class="btn btn-ghost" href="<?= SITE_URL ?>/contact/">Contact</a>
     </div>
@@ -81,6 +92,16 @@ require ROOT_PATH . '/includes/header.php';
       <?php endif; ?>
       <li><a href="<?= e(SITE_URL) ?>/distributor.php">UAE distributor enquiries</a> — tell us which institutions you supply, the product lines you cover and your expected order quantities.</li>
     </ul>
+    <?php endif; ?>
+    <?php if ($marketGuide): ?>
+    <h2><?= e($marketGuide['heading']) ?></h2>
+    <p><?= e($marketGuide['copy']) ?></p>
+    <p>Choose a delivery point for your quote. You can change it on the form.</p>
+    <div class="flag-list">
+      <?php foreach ($marketGuide['points'] as $key=>$point): ?>
+      <a href="<?= e($marketQuote.'&point='.rawurlencode($key)) ?>">Quote for <?= e($point) ?></a>
+      <?php endforeach; ?>
+    </div>
     <?php endif; ?>
     <?= $country['full_content'] ?>
     <h2>Request an export quote for <?= e($country['name']) ?></h2>

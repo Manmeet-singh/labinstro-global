@@ -304,6 +304,13 @@ $questions = [
     'How can I confirm the delivery cost?' =>
         'Provide the destination country, city and postal code or port. Ask for freight, packing and delivery terms in the written quote.'
 ];
+if ($p['slug'] === 'double-oblique-bore-burette-with-glass-stopcock-class-a') {
+    $questions['What should I specify for a Class A double oblique bore burette?'] =
+        'Include the capacity, graduation interval and required tolerance. Confirm the glass stopcock configuration against your existing apparatus. If you need an individual certificate, specify the documentation required before ordering.';
+} elseif ($p['slug'] === 'automatic-zero-burette-with-overflow-cup-glass-three-way-stopcock-class-b') {
+    $questions['Which components should I check for the Class B automatic zero burette?'] =
+        'Specify the capacity and graduation interval. Ask whether the quote includes the reservoir, connecting tube and support stand, and check how the overflow cup and three-way stopcock connect to your setup.';
+}
 if (!empty($p['country_of_origin'])) {
     $questions['Where is this product made?'] = 'The listed country of origin is '.$p['country_of_origin'].'.';
 }

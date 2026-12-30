@@ -1,5 +1,20 @@
 <?php
 $guides = [
+    "biology-lab-equipment/ecology-and-environmental-biology-equipment/" => [
+        "Ecology and Environmental Biology Equipment | Labinstro Global",
+        "Plan a fieldwork kit for vegetation surveys and environmental observations. Specify quadrat sizes, sampling distances and student group counts.",
+        "For a vegetation survey, specify the quadrat frame size and grid spacing. For a transect, include the longest distance you plan to measure. List shared measuring tapes separately from the frames each group needs. For example, 24 students working in teams of four need six frames if all teams sample at once.",
+    ],
+    "laboratory-glassware/burettes/" => [
+        "Laboratory Burettes | Labinstro Global",
+        "Compare burettes by capacity, graduation interval, accuracy class and stopcock design. Request pricing for the required size and quantity.",
+        "A 50 mL capacity describes the volume scale. It does not specify the graduation interval or tolerance. List all three when comparing quotes. Match the stopcock bore and key material to your existing setup and state whether you require an individual calibration certificate.",
+    ],
+    "laboratory-glassware/automatic-burettes/" => [
+        "Automatic Burettes | Labinstro Global",
+        "Specify automatic burette capacity, zeroing design and reservoir connections. Check which filling components are included in the quote.",
+        "For an automatic zero burette, confirm the filling arrangement and how overflow returns to the reservoir. If replacing only the graduated tube, provide the joint size and a photo or drawing of the existing connection. Ask for the bottle, tubing and stand to be itemised separately.",
+    ],
     "biology-lab-equipment/centrifuges/" => [
         "Laboratory Centrifuges | Labinstro Global",
         "Specify tube sizes, rotor capacity and available bench space when requesting a centrifuge quotation.",

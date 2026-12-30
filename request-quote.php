@@ -4,10 +4,12 @@ require_once __DIR__ . '/includes/functions.php';
 require_once __DIR__ . '/includes/seo-functions.php';
 
 init_request();
+$countryHint = '';
 $deliveryHint = '';
 if ($_SERVER['REQUEST_METHOD'] === 'GET' && is_string($_GET['destination'] ?? null)) {
     $cityGuides = require __DIR__.'/includes/uae-cities.php';
     if (isset($cityGuides[$_GET['destination']])) {
+        $countryHint = 'United Arab Emirates';
         $deliveryHint = $cityGuides[$_GET['destination']]['name'].', UAE';
         if ($_GET['destination'] === 'dubai') {
             $deliveryHint = match ($_GET['handover'] ?? '') {
@@ -25,6 +27,22 @@ if (is_string($_GET['range'] ?? null)) {
         $rangeHint = explode(' | ', $guides[$_GET['range']][0])[0];
     }
 }
+// Only published markets and their own categories may supply form defaults.
+if ($_SERVER['REQUEST_METHOD'] === 'GET' && !$countryHint && is_string($_GET['market'] ?? null)) {
+    $market = db_one('SELECT id,name,slug FROM countries WHERE slug=? AND is_active=1', [get('market')]);
+    if ($market) {
+        $countryHint = $market['name'];
+        $points = (require __DIR__.'/includes/export-markets.php')[$market['slug']]['points'] ?? [];
+        $point = is_string($_GET['point'] ?? null) ? ($points[$_GET['point']] ?? '') : '';
+        if ($point !== '') $deliveryHint = $point.', '.$countryHint;
+        if (is_string($_GET['section'] ?? null)) {
+            $range = db_one('SELECT c.name FROM country_category_pages cc JOIN categories c ON c.id=cc.category_id
+                WHERE cc.country_id=? AND cc.slug=? AND cc.is_active=1 AND c.is_active=1',
+                [(int)$market['id'],get('section')]);
+            if ($range) $rangeHint = $range['name'];
+        }
+    }
+}
 $prefill = (int)get('product');
 if ($prefill && $_SERVER['REQUEST_METHOD']==='GET' && !isset(rfq_basket()[$prefill])) {
     rfq_add($prefill, 1);
@@ -32,6 +50,8 @@ if ($prefill && $_SERVER['REQUEST_METHOD']==='GET' && !isset(rfq_basket()[$prefi
 $done = $_SESSION['receipt'] ?? null;
 unset($_SESSION['receipt']);
 $basket = rfq_basket();
+// A category is a starting point for an empty basket, not an extra order line.
+if ($basket && isset($_GET['section'])) $rangeHint = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_csrf();
     $name = post('full_name');
@@ -166,7 +186,7 @@ require __DIR__ . '/includes/header.php';
           <div><label for="rfq-company_name">Company name *</label><input name="company_name" id="rfq-company_name" autocomplete="organization" required value="<?= e(post('company_name')) ?>"></div>
         </div>
         <div class="form-row">
-          <div><label for="rfq-country">Country *</label><input name="country" id="rfq-country" autocomplete="country-name" required value="<?= e(post('country')) ?>"></div>
+          <div><label for="rfq-country">Country *</label><input name="country" id="rfq-country" autocomplete="country-name" required value="<?= e(post('country', $countryHint)) ?>"></div>
           <div><label for="rfq-city">City</label><input name="city" id="rfq-city" autocomplete="address-level2" value="<?= e(post('city')) ?>"></div>
         </div>
         <div class="form-row">
@@ -177,18 +197,18 @@ require __DIR__ . '/includes/header.php';
           <div><label for="rfq-whatsapp">WhatsApp</label><input name="whatsapp" id="rfq-whatsapp" autocomplete="off" type="tel" value="<?= e(post('whatsapp')) ?>"></div>
           <div><label for="rfq-delivery_destination">Delivery destination</label><input name="delivery_destination" id="rfq-delivery_destination" placeholder="City, postal code or port, country" value="<?= e(post('delivery_destination', $deliveryHint)) ?>"></div>
         </div>
-        <label for="rfq-product_details">Product details (if not using the basket)</label>
-        <textarea name="product_details" id="rfq-product_details"><?= e(post('product_details', $rangeHint)) ?></textarea>
+        <label for="rfq-product_details"><?= $basket ? 'Additional products (optional)' : 'Products required *' ?></label>
+        <textarea name="product_details" id="rfq-product_details" placeholder="Product name, model or code" <?= $basket ? '' : 'required' ?>><?= e(post('product_details', $rangeHint)) ?></textarea>
         <div class="form-row">
-          <div><label for="rfq-quantity">Quantity (free-text line)</label><input type="number" name="quantity" id="rfq-quantity" min="1" max="999999" value="<?= e(post('quantity','1')) ?>"></div>
+          <div><label for="rfq-quantity">Quantity for the product above</label><input type="number" name="quantity" id="rfq-quantity" min="1" max="999999" value="<?= e(post('quantity','1')) ?>"></div>
           <div></div>
         </div>
         <label for="rfq-specifications_required">Specifications required</label>
-        <textarea name="specifications_required" id="rfq-specifications_required"><?= e(post('specifications_required')) ?></textarea>
+        <textarea name="specifications_required" id="rfq-specifications_required" placeholder="Size, accuracy, power supply or certificates needed"><?= e(post('specifications_required')) ?></textarea>
         <label for="rfq-message">Message</label>
         <textarea name="message" id="rfq-message"><?= e(post('message')) ?></textarea>
         <div class="form-actions">
-          <button class="btn btn-primary" type="submit">Submit RFQ</button>
+          <button class="btn btn-primary" type="submit">Send quote request</button>
           <a class="btn btn-outline" href="<?= SITE_URL ?>/rfq.php">Edit basket</a>
         </div>
       </form>

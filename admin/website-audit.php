@@ -101,6 +101,24 @@ $badPdfs=[];
 foreach (db_all('SELECT file_path,title FROM catalogues WHERE is_active=1') as $pdf) {
     if (!local_asset((string)$pdf['file_path'])) $badPdfs[]=$pdf['title'];
 }
+// Count saved quotation requests, not clicks, and never display unverified form text.
+$quoteMarkets = [];
+foreach (country_list_public() as $marketRow) $quoteMarkets[$marketRow['slug']] = $marketRow['name'];
+$quoteCounts = [];
+$quoteTotals = [0,0];
+$recent = db()->query("SELECT source_url, CASE WHEN created_at >= NOW() - INTERVAL 30 DAY THEN 0 ELSE 1 END AS period_no
+    FROM rfq_requests WHERE created_at >= NOW() - INTERVAL 60 DAY");
+while ($entry = $recent->fetch(PDO::FETCH_ASSOC)) {
+    $period = (int)$entry['period_no'];
+    $quoteTotals[$period]++;
+    $source = (string)$entry['source_url'];
+    if (!str_starts_with($source,SITE_URL.'/request-quote.php?')) continue;
+    parse_str((string)parse_url($source, PHP_URL_QUERY),$query);
+    $key = $query['market'] ?? '';
+    if (!is_string($key) || !isset($quoteMarkets[$key])) continue;
+    $quoteCounts[$key] ??= [0,0];
+    $quoteCounts[$key][$period]++;
+}
 $events=[];
 if (db_one("SELECT 1 FROM information_schema.tables WHERE table_schema=DATABASE() AND table_name='sales_mail_events'")) {
     $events=db_all('SELECT * FROM sales_mail_events ORDER BY id DESC LIMIT 10');
@@ -494,6 +512,17 @@ require __DIR__.'/layout-start.php';
 </section>
 <section><h2>Missing catalogue files · <?= count($badPdfs) ?></h2>
 <?php foreach ($badPdfs as $title): ?><p><?= e($title) ?></p><?php endforeach; ?></section>
+<section id="export-enquiries">
+<h2>Quotation requests</h2>
+<p>Counts saved requests, including repeat submissions. Market rows count forms opened with a destination guide link. They do not identify the buyer’s location or search source.</p>
+<table><thead><tr><th>Source</th><th>Last 30 days</th><th>Previous 30 days</th></tr></thead><tbody>
+<tr><th>All requests</th><td><?= $quoteTotals[0] ?></td><td><?= $quoteTotals[1] ?></td></tr>
+<?php foreach ($quoteCounts as $key=>$periods): ?>
+<tr><td><?= e($quoteMarkets[$key]) ?> guide</td><td><?= $periods[0] ?></td><td><?= $periods[1] ?></td></tr>
+<?php endforeach; ?>
+</tbody></table>
+<?php if (!$quoteCounts): ?><p>No requests from tagged market links yet.</p><?php endif; ?>
+</section>
 <section><h2>Enquiry notifications</h2>
 <p><a href="rfqs.php">RFQ records</a> · <a href="inquiries.php">Contact records</a> · <?= filter_var(setting('email',''),FILTER_VALIDATE_EMAIL)?'Recipient format valid':'Review recipient in Settings' ?> · <?= function_exists('mail')?'PHP mail available':'PHP mail unavailable' ?></p>
 <p>Downloaded reports include status counts for up to 10 recent attempts, without customer details. Submission does not confirm inbox delivery. Check cPanel Track Delivery for the final result.</p>
