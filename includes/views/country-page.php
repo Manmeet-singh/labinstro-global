@@ -38,7 +38,7 @@ if ($marketGuide) {
         $title = 'Laboratory Equipment for '.$country['name'].' | Export Quotes & Delivery';
     }
     if (!$country['meta_description'] || str_starts_with($description, 'LABINSTRO GLOBAL is a scientific equipment exporter serving buyers in ')) {
-        $description = excerpt('Request a lab equipment quote for '.$country['name'].'. '.$marketGuide['copy'], 160);
+        $description = $marketGuide['description'] ?? excerpt('Request a lab equipment quote for '.$country['name'].'. '.$marketGuide['copy'], 160);
     }
 }
 $meta = seo_meta([
@@ -96,6 +96,17 @@ require ROOT_PATH . '/includes/header.php';
     <?php if ($marketGuide): ?>
     <h2><?= e($marketGuide['heading']) ?></h2>
     <p><?= e($marketGuide['copy']) ?></p>
+    <?php if (!empty($marketGuide['ranges'])):
+        require_once ROOT_PATH.'/includes/guide-links.php';
+        $rangeLinks = [];
+        foreach ($marketGuide['ranges'] as $path=>$label) {
+            $link = guide_range_link($navCats, '/'.$path.'/', $label);
+            if (str_starts_with($link, '<a ')) $rangeLinks[] = $link;
+        }
+        if ($rangeLinks): ?>
+        <p>Browse equipment for your quote · <?= implode(' · ', $rangeLinks) ?></p>
+        <?php endif; ?>
+    <?php endif; ?>
     <p>Choose a delivery point for your quote. You can change it on the form.</p>
     <div class="flag-list">
       <?php foreach ($marketGuide['points'] as $key=>$point): ?>

@@ -94,6 +94,21 @@ $model = trim((string)($p['model'] ?? ''));
 if ($model !== '' && mb_stripos($identity,$model) === false) {
     $identity .= ' – Model '.$model;
 }
+$buyingNotes = [
+    'blaines-air-permeability-apparatus' => [
+        'Blaine Air Permeability Apparatus for Cement Fineness',
+        'The Blaine method estimates the specific surface of cement from the time air takes to pass through a prepared bed. It measures fineness indirectly and does not give a particle size distribution.',
+        'What should I include in a Blaine apparatus quotation?',
+        'Name the required method, such as ASTM C204 or EN 196-6. Ask which cell, plunger, perforated disc, filter papers and reference material are included. Request confirmation of the calibration documents available for the quoted model.',
+    ],
+    'rotary-sieve-shaker-rotap-liat-9003-18' => [
+        'Rotary Sieve Shaker for Particle Size Analysis',
+        'A rotary sieve shaker separates a sample into size fractions using stacked test sieves. If you already have sieves, measure the frame diameter and the total stack height including the pan and lid before selecting a shaker.',
+        'How do I compare rotary sieve shaker quotations?',
+        'List the frame diameter, number of sieves, sample mass and required motion. Confirm whether tapping is required by your method. Ask for separate prices for the drive unit, sieves, pan and lid, and specify the available power supply.',
+    ],
+];
+$buyingNote = $buyingNotes[$p['slug']] ?? null;
 $summary = excerpt($p['short_description'],160) ?: excerpt($p['description'],160);
 if ($summary && mb_stripos($summary,$p['name']) === false) {
     $summary = excerpt($identity.' — '.$summary,160);
@@ -101,10 +116,12 @@ if ($summary && mb_stripos($summary,$p['name']) === false) {
 if (!$summary) {
     $summary = excerpt($identity.' · '.$p['category_name'].'. Request a price, specifications and delivery information from Labinstro Global.',160);
 }
-$p['meta_description'] = trim((string)$p['meta_description']) ?: $summary;
+$p['meta_description'] = trim((string)$p['meta_description']) ?: ($buyingNote ? excerpt($buyingNote[1],160) : $summary);
 $p['image_alt'] = trim((string)$p['image_alt']) ?: $p['name'];
 $p['seo_title'] = trim((string)$p['seo_title']);
-
+if ($buyingNote && in_array($p['seo_title'], ['', $p['name'], $p['name'].' | LABINSTRO GLOBAL'], true)) {
+    $p['seo_title'] = $buyingNote[0].' | Labinstro Global';
+}
 
 $wa = whatsapp_link(
     'Inquiry for ' .
@@ -304,6 +321,7 @@ $questions = [
     'How can I confirm the delivery cost?' =>
         'Provide the destination country, city and postal code or port. Ask for freight, packing and delivery terms in the written quote.'
 ];
+if ($buyingNote) $questions = [$buyingNote[2]=>$buyingNote[3]] + $questions;
 if ($p['slug'] === 'double-oblique-bore-burette-with-glass-stopcock-class-a') {
     $questions['What should I specify for a Class A double oblique bore burette?'] =
         'Include the capacity, graduation interval and required tolerance. Confirm the glass stopcock configuration against your existing apparatus. If you need an individual certificate, specify the documentation required before ordering.';
@@ -481,6 +499,11 @@ require __DIR__ . '/includes/header.php';
 
             <?php endif; ?>
 
+
+            <?php if ($buyingNote): ?>
+                <p><?= e($buyingNote[1]) ?></p>
+                <p><a href="#product-questions">What to include in a quotation request</a></p>
+            <?php endif; ?>
 
             <!-- PRODUCT META -->
 

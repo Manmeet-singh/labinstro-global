@@ -1,5 +1,25 @@
 <?php
 $guides = [
+    'testing-equipment/concrete-testing-equipment/' => [
+        'Concrete Testing Equipment | Labinstro Global',
+        'Compare concrete testing equipment for fresh mixes, compression and flexure. Request pricing by specimen dimensions, test method and required load range.',
+        'For fresh concrete, list the consistency test and accessories you need. For hardened specimens, specify cubes, cylinders or beams and their dimensions. Compression frames and flexural fixtures serve different purposes. Ask for separate prices for moulds, platens or rollers, and calibration documentation.',
+    ],
+    'testing-equipment/ndt-concrete-testing-equipment/' => [
+        'Non-Destructive Concrete Testing Equipment | Labinstro Global',
+        'Compare rebound hammers, ultrasonic pulse velocity instruments and cover meters by inspection task. Request a quote with access and reporting requirements.',
+        'A rebound hammer measures surface rebound. Ultrasonic pulse velocity helps compare concrete uniformity, while a cover meter locates reinforcement. For a quotation, describe the inspection objective, available access to the concrete faces and whether you need stored readings or a report export. Rebound readings alone do not establish compressive strength.',
+    ],
+    'testing-equipment/soil-testing-equipment/' => [
+        'Soil Testing Equipment | Labinstro Global',
+        'Plan a geotechnical laboratory order for grading, compaction or consistency testing. List required sieve sizes, mould dimensions and test standards.',
+        'For grading, specify the sieve frame diameter, aperture series, pan and lid. For compaction, match the mould and rammer to the specified method. If several student groups share a laboratory, list the number of workstations so that shared equipment and individual sets can be priced separately.',
+    ],
+    'laboratory-glassware/thermometers/' => [
+        'Laboratory Thermometers | Labinstro Global',
+        'Select laboratory thermometers by temperature range, scale division, immersion type and stem length. Request pricing and specify calibration points.',
+        'For a water bath, check how much of the stem can be immersed while keeping the scale visible. Match the immersion marking to that setup. A smaller scale division does not by itself guarantee better accuracy. Include the allowable error, filling liquid requirements and calibration temperatures in your enquiry.',
+    ],
     "biology-lab-equipment/ecology-and-environmental-biology-equipment/" => [
         "Ecology and Environmental Biology Equipment | Labinstro Global",
         "Plan a fieldwork kit for vegetation surveys and environmental observations. Specify quadrat sizes, sampling distances and student group counts.",
