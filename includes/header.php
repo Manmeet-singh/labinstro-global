@@ -588,7 +588,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
 <li>
-    <a href="<?= SITE_URL ?>/contact.php">
+    <a href="<?= SITE_URL ?>/contact/">
         Contact Us
     </a>
 </li>

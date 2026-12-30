@@ -2,6 +2,14 @@
 declare(strict_types=1);
 require_once __DIR__ . '/includes/functions.php';
 require_once __DIR__ . '/includes/seo-functions.php';
+// Keep old bookmarks and prefilled subjects. Accept existing POSTs without replaying them.
+if (in_array($_SERVER['REQUEST_METHOD'], ['GET','HEAD'], true)
+    && in_array(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), ['/contact.php','/contact'], true)) {
+    $params = $_GET;
+    unset($params['_route']);
+    header('Location: '.SITE_URL.'/contact/'.($params ? '?'.http_build_query($params) : ''), true, 301);
+    exit;
+}
 init_request();
 $sent = !empty($_SESSION['contact_saved']);
 unset($_SESSION['contact_saved']);
@@ -23,14 +31,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         partner_capture('Contact',$contactId,$email);
         notify_sales('Contact', $contactId, 'Contact inquiry from ' . $name, post('subject') . "\n" . $message . "\n" . $email);
         $_SESSION['contact_saved'] = true;
-        redirect(SITE_URL.'/contact.php');
+        redirect(SITE_URL.'/contact/');
     }
 }
-$page = db_one("SELECT * FROM pages WHERE slug='contact'");
+$page = db_one("SELECT content,robots FROM pages WHERE slug='contact' AND is_active=1");
 $meta = seo_meta([
     'title' => 'Contact the Export Desk | LABINSTRO GLOBAL',
     'description' => 'Send a product question to the Labinstro Global export desk or request a quotation for laboratory equipment.',
-    'canonical' => SITE_URL . '/contact.php',
+    'canonical' => SITE_URL . '/contact/',
+    'robots' => ($page['robots'] ?? '') ?: 'index,follow',
 ]);
 $crumbs = [['name'=>'Home','url'=>SITE_URL.'/'],['name'=>'Contact Us']];
 require __DIR__ . '/includes/header.php';
@@ -38,7 +47,7 @@ require __DIR__ . '/includes/header.php';
 <section class="page-hero">
   <div class="container">
     <h1>Contact us</h1>
-    <p><?= e(setting('email')) ?> · <?= e(setting('phone')) ?></p>
+    <p><a href="mailto:<?= e(setting('email')) ?>"><?= e(setting('email')) ?></a> · <a href="tel:<?= e(preg_replace('/[^0-9+]/', '', setting('phone'))) ?>"><?= e(setting('phone')) ?></a></p>
     <p><?= nl2br(e(setting('address'))) ?></p>
   </div>
 </section>
@@ -53,7 +62,7 @@ require __DIR__ . '/includes/header.php';
       </script>
         <div class="alert alert-success">Thank you. Your inquiry has been recorded. The export desk will respond by email.</div>
       <?php else: ?>
-      <form method="post">
+      <form id="contact-enquiry" method="post" action="<?= e(SITE_URL) ?>/contact/">
         <?= csrf_field() ?>
         <input type="hidden" name="source_url" value="<?= e(current_url()) ?>">
         <input type="hidden" name="source_page" value="contact">
@@ -88,4 +97,7 @@ require __DIR__ . '/includes/header.php';
     </div>
   </div>
 </section>
+<?php if (!empty($page['content'])): ?>
+<section class="section"><div class="container prose"><?= $page['content'] ?></div></section>
+<?php endif; ?>
 <?php require __DIR__ . '/includes/footer.php'; ?>

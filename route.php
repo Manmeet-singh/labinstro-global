@@ -6,6 +6,11 @@ require_once __DIR__ . '/includes/seo-functions.php';
 $route = trim((string)($_GET['_route'] ?? ''), '/');
 $parts = $route === '' ? [] : explode('/', $route);
 
+if ($route === 'contact') {
+    require __DIR__.'/contact.php';
+    exit;
+}
+
 if (count($parts) === 1) {
     $slug = $parts[0];
     $region = db_one('SELECT * FROM regions WHERE slug = ? AND is_active = 1', [$slug]);

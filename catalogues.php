@@ -27,7 +27,7 @@ require __DIR__ . '/includes/header.php';
         <?php if ($c['file_path'] && is_file(ROOT_PATH.'/'.ltrim($c['file_path'],'/'))): ?>
           <a class="btn btn-primary" href="<?= SITE_URL ?>/download-catalogue.php?id=<?= (int)$c['id'] ?>">Download PDF</a>
         <?php else: ?>
-          <a class="btn btn-outline" href="<?= SITE_URL ?>/contact.php?subject=<?= rawurlencode('Catalogue request: '.$c['title']) ?>">Request this PDF</a>
+          <a class="btn btn-outline" href="<?= SITE_URL ?>/contact/?subject=<?= rawurlencode('Catalogue request: '.$c['title']) ?>">Request this PDF</a>
         <?php endif; ?>
       </article>
       <?php endforeach; ?>

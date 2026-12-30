@@ -74,8 +74,9 @@ if (!product_photo_available($p['main_image'])) {
     $p['main_image'] = $gallery[0]['image'] ?? $gallery[0]['image_path'] ?? '';
 }
 $related = db_all('SELECT * FROM products WHERE category_id=? AND is_active=1 AND id<>?
-    ORDER BY (sub_subcategory_id <=> ?) DESC, (subcategory_id <=> ?) DESC, is_featured DESC, id DESC LIMIT 4',
-    [$p['category_id'],$p['id'],$p['sub_subcategory_id'],$p['subcategory_id']]);
+    ORDER BY (subcategory_id <=> ?) DESC, (sub_subcategory_id <=> ?) DESC,
+        ABS(CAST(id AS SIGNED) - ?) ASC, is_featured DESC, id DESC LIMIT 4',
+    [$p['category_id'],$p['id'],$p['subcategory_id'],$p['sub_subcategory_id'],(int)$p['id']]);
 $catalogues = db_all('SELECT id,title,file_path FROM catalogues WHERE category_id=? AND is_active=1 ORDER BY sort_order', [$p['category_id']]);
 $identity = $p['name'];
 if (trim((string)$p['product_code']) !== '' && stripos($identity,$p['product_code']) === false) {
@@ -812,6 +813,7 @@ require __DIR__ . '/includes/header.php';
                 </details>
             <?php endforeach; ?>
             <p><a href="<?= SITE_URL ?>/request-quote.php?product=<?= (int)$p['id'] ?>">Request a quote</a>
+             · <a href="<?= SITE_URL ?>/contact/?subject=<?= rawurlencode($identity) ?>">Ask about this product</a>
              · <a href="<?= SITE_URL ?>/shipping.php">Shipping and customs</a>
              · <a href="<?= SITE_URL ?>/worldwide.php">Browse export destinations</a></p>
         </section>

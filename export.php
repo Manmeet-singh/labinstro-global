@@ -28,7 +28,7 @@ require __DIR__ . '/includes/header.php';
     <h1>Delivering Scientific Solutions Worldwide</h1>
     <p>LABINSTRO GLOBAL prepares export shipments for laboratory and hospital equipment buyers who need documentation, packing and a single catalogue relationship.</p>
     <div class="hero-actions">
-      <a class="btn btn-primary" href="<?= SITE_URL ?>/contact.php">Send Export Inquiry</a>
+      <a class="btn btn-primary" href="<?= SITE_URL ?>/contact/">Send Export Inquiry</a>
       <a class="btn btn-outline" href="<?= SITE_URL ?>/distributor.php">Become a Distributor</a>
       <a class="btn btn-accent" href="<?= SITE_URL ?>/request-quote.php">Request a Quote</a>
     </div>

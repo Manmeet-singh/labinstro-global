@@ -1008,7 +1008,7 @@ require __DIR__ . '/includes/header.php';
 
       <a
         class="btn btn-primary"
-        href="<?= SITE_URL ?>/contact.php"
+        href="<?= SITE_URL ?>/contact/"
       >
         Contact us
       </a>

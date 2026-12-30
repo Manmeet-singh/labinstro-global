@@ -118,6 +118,48 @@ $opcacheReport = (static function (): string {
     }
     return 'Status unavailable. The extension is loaded, but the host may restrict status checks.';
 })();
+// Historical numeric suffixes are candidates only. Never redirect based on a name.
+$candidates = [
+    'eye-model-kit-2',
+    'head-of-water-unit-lien-8000-26-2',
+    'heat-conductivity-bar-set-lien-8000-28-2',
+    'hope-s-apparatus-lien-8000-29-2',
+    'hypsometer-regnault-s-lien-8000-30-2',
+    'ice-melting-kit-lien-8000-31-2',
+    'igen-hausz-s-apparatus-lien-8000-32-2',
+    'immersion-heater-12-v-lien-8000-33-2',
+    'lamp-unit-tripple-lien-8000-34-2',
+    'polarimeter-tube-2',
+    'polarimeter-tube-3',
+    'ray-box-2',
+    'spectrometer-student-2'
+];
+$slugs = array_values(array_unique(array_merge($candidates, preg_replace('/-[23]$/', '', $candidates))));
+$slots = implode(',',array_fill(0,count($slugs),'?'));
+$matches = [];
+foreach (db_all("SELECT slug,product_code,is_active,canonical_url,robots FROM products WHERE slug IN ($slots)",$slugs) as $match) {
+    $matches[$match['slug']][] = $match;
+}
+$productReview = [];
+foreach ($candidates as $slug) {
+    $base = substr($slug,0,-2);
+    $original = $matches[$slug] ?? [];
+    $preferred = $matches[$base] ?? [];
+    $reason = 'Check both records';
+    if (count($original)>1 || count($preferred)>1) $reason = 'Multiple rows for one URL';
+    elseif (!$preferred || !$preferred[0]['is_active']) $reason = 'Base product unavailable';
+    elseif (!$original || !$original[0]['is_active']) $reason = 'Old product absent or inactive';
+    else {
+        $code = trim((string)$original[0]['product_code']);
+        $other = trim((string)$preferred[0]['product_code']);
+        $canonical = rtrim(trim((string)$original[0]['canonical_url']),'/');
+        if (!$code || !$other) $reason = 'Missing code. Check specifications';
+        elseif (strcasecmp($code,$other)!==0) $reason = 'Different codes. Keep separate for review';
+        elseif ($canonical===SITE_URL.'/product/'.$base) $reason = 'Matching code and canonical points to base';
+        else $reason = 'Matching code. Compare specifications';
+    }
+    $productReview[] = ['slug'=>$slug,'base'=>$base,'assessment'=>$reason];
+}
 require __DIR__.'/layout-start.php';
 ?>
 <style>
@@ -136,10 +178,25 @@ require __DIR__.'/layout-start.php';
 <button type="button" class="btn" id="map-quick" disabled>Check key pages and old links only</button>
 <button type="button" class="btn" id="map-download" disabled>Download results</button>
 <p><progress id="map-meter" aria-label="Links checked" value="0" max="1"></progress> <output id="map-progress">Loading sitemap…</output></p>
-<small>Checks HTTP status and final address. Google indexing and page content require separate review. An original page that still works can take priority over its redirect.</small>
+<small>Checks HTTP status, final address and the presence of the contact form. The old /contact.php redirect is tested separately. Google indexing and page content require separate review. An original page that still works can take priority over its redirect.</small>
 <ul id="map-errors"></ul>
 </section>
 
+<section id="product-review">
+<h2>Similar product URLs</h2>
+<p>These <?= count($productReview) ?> pairs come from the December 22 export. The comparison uses the current catalogue. Check specifications before merging products. No records are changed.</p>
+<details><summary>View comparisons</summary>
+<table><thead><tr><th>Old product</th><th>Base product</th><th>Assessment</th></tr></thead><tbody>
+<?php foreach ($productReview as $pair): ?>
+<tr>
+<?php foreach (['slug','base'] as $key): $item=$matches[$pair[$key]][0] ?? null; ?>
+<td><?= e($pair[$key]) ?><br><?= e((string)($item['product_code'] ?? '')) ?>
+<?php if (!empty($item['is_active'])): ?><a href="<?= e(SITE_URL.'/product/'.$pair[$key].'/') ?>">View</a> · <?= e((string)$item['robots']) ?><?php endif; ?></td>
+<?php endforeach; ?>
+<td><?= e($pair['assessment']) ?></td></tr>
+<?php endforeach; ?>
+</tbody></table></details>
+</section>
 <section id="php-status">
 <h2>PHP server status</h2>
 <p><b>OPcache</b> · <?= e($opcacheReport) ?></p>
@@ -212,6 +269,8 @@ require __DIR__.'/layout-start.php';
   for (const path of ['/', '/contact.php', '/request-quote.php', '/products.php', '/robots.txt']) {
     jobs.set(origin+path, '');
   }
+  jobs.set(origin+'/contact/', '');
+  jobs.set(origin+'/contact.php', origin+'/contact/');
   for (const [source, target] of Object.entries(expected)) {
     jobs.set(origin+'/'+source, origin+'/'+target+'/');
   }
@@ -229,7 +288,7 @@ require __DIR__.'/layout-start.php';
     progress.textContent=label+' · '+offset+' of '+queue.length+' checked · '+issues+' to review';
   }
   download.onclick=()=>{
-    const data=JSON.stringify({checkedAt:new Date().toISOString(),total:queue.length,checked:offset,
+    const data=JSON.stringify({productReview:<?= json_encode($productReview, JSON_HEX_TAG | JSON_THROW_ON_ERROR) ?>,checkedAt:new Date().toISOString(),total:queue.length,checked:offset,
       sitemap:document.getElementById('xml-result').textContent,results},null,2);
     const a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
@@ -250,9 +309,11 @@ require __DIR__.'/layout-start.php';
       try {
         const request=method=>fetch(url,{method,mode:'same-origin',credentials:'omit',
           cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
-        let res=await request('HEAD').catch(()=>null);
+        const contact=url===origin+'/contact/';
+        row.method=contact?'GET':'HEAD';
+        let res=await request(row.method).catch(()=>null);
         // Retry only known public pages. Never GET arbitrary sitemap actions.
-        if((target || url===origin+'/contact.php') && (!res || [405,409,501].includes(res.status))){
+        if(target && (!res || [405,409,501].includes(res.status))){
           row.headStatus=res?.status ?? null;
           row.method='GET';
           res=await request('GET');
@@ -266,6 +327,8 @@ require __DIR__.'/layout-start.php';
         else if(target && res.url!==target) row.issue='Different destination';
         else if(!target && res.redirected) row.issue='Unexpected redirect';
         else if(!target && /\bnoindex\b/i.test(res.headers.get('X-Robots-Tag')||'')) row.issue='Noindex header';
+        if(contact && !row.issue && !(await res.text()).includes('id="contact-enquiry"'))
+          row.issue='Contact form missing';
       } catch { row.issue='Network, timeout or off-site redirect'; }
       if(row.issue){
         issues++;

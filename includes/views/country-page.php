@@ -56,7 +56,7 @@ require ROOT_PATH . '/includes/header.php';
     <div class="hero-actions">
       <a class="btn btn-primary" href="<?= SITE_URL ?>/request-quote.php">Request a Quote</a>
       <a class="btn btn-outline" href="<?= SITE_URL ?>/distributor.php">Become a Distributor</a>
-      <a class="btn btn-ghost" href="<?= SITE_URL ?>/contact.php">Contact</a>
+      <a class="btn btn-ghost" href="<?= SITE_URL ?>/contact/">Contact</a>
     </div>
   </div>
 </section>

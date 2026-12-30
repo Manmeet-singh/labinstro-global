@@ -13,4 +13,4 @@
 - [International shipping](https://www.labinstroglobal.com/shipping.php): Freight estimates and documents.
 - [अंतरराष्ट्रीय शिपिंग](https://www.labinstroglobal.com/shipping-hi.php): Shipping information in Hindi.
 - [Request a quote](https://www.labinstroglobal.com/request-quote.php): Enquire about prices and quantities.
-- [Contact](https://www.labinstroglobal.com/contact.php): Contact the export team.
+- [Contact](https://www.labinstroglobal.com/contact/): Contact the export team.

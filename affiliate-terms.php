@@ -18,7 +18,7 @@ require __DIR__.'/includes/header.php';
 <ul><?php foreach (db_all('SELECT * FROM partner_minimum ORDER BY currency') as $item): ?><li><?= e($item['currency'].' '.$item['amount']) ?></li><?php endforeach; ?></ul>
 <p>We check payment details separately and settle manually without currency conversion. Do not submit banking credentials on the website. Keep your payment records and comply with applicable tax and disclosure requirements.</p>
 <h2>Account reviews</h2>
-<p>We may reject invalid applications or suspend accounts for review. Suspension pauses new referrals and payments. For a dispute, send the referral number and supporting information through <a href="contact.php">Contact us</a>.</p>
+<p>We may reject invalid applications or suspend accounts for review. Suspension pauses new referrals and payments. For a dispute, send the referral number and supporting information through <a href="<?= SITE_URL ?>/contact/">Contact us</a>.</p>
 <a href="affiliate.php" class="btn btn-primary">Partner portal</a>
 </section>
 <?php require __DIR__.'/includes/footer.php'; ?>
