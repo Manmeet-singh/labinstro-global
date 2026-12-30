@@ -110,7 +110,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         va_track(null,$rfqId);
         partner_capture('RFQ',$rfqId,$email);
         notify_sales('RFQ', $rfqId, 'New RFQ '.$num,
-            "RFQ $num from $name, $company, $country\n$email\n".implode("\n",$lines)."\n".post('message'));
+            enquiry_details([
+                'RFQ'=>$num, 'Name'=>$name, 'Company'=>$company, 'Country'=>$country,
+                'City'=>post('city'), 'Email'=>$email, 'Phone'=>post('phone'), 'WhatsApp'=>post('whatsapp'),
+                'Delivery destination'=>post('delivery_destination'), 'Items'=>"\n".implode("\n",$lines),
+                'Specifications'=>post('specifications_required'), 'Message'=>post('message')
+            ]));
         rfq_clear();
         $_SESSION['receipt'] = $num;
         redirect(SITE_URL.'/request-quote.php');

@@ -29,7 +29,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $contactId=(int)db_insert_id();
         require_once __DIR__.'/includes/partners.php';
         partner_capture('Contact',$contactId,$email);
-        notify_sales('Contact', $contactId, 'Contact inquiry from ' . $name, post('subject') . "\n" . $message . "\n" . $email);
+        notify_sales('Contact', $contactId, 'Contact inquiry from ' . $name, enquiry_details([
+            'Name'=>$name, 'Company'=>post('company'), 'Country'=>post('country'),
+            'Email'=>$email, 'Phone'=>post('phone'), 'Subject'=>post('subject'), 'Message'=>$message
+        ]));
         $_SESSION['contact_saved'] = true;
         redirect(SITE_URL.'/contact/');
     }

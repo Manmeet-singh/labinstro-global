@@ -78,9 +78,21 @@ $related = db_all('SELECT * FROM products WHERE category_id=? AND is_active=1 AN
         ABS(CAST(id AS SIGNED) - ?) ASC, is_featured DESC, id DESC LIMIT 4',
     [$p['category_id'],$p['id'],$p['subcategory_id'],$p['sub_subcategory_id'],(int)$p['id']]);
 $catalogues = db_all('SELECT id,title,file_path FROM catalogues WHERE category_id=? AND is_active=1 ORDER BY sort_order', [$p['category_id']]);
+// Link only published destination guides for this product's own category.
+$destinations = db_all("SELECT co.name,co.slug AS country_slug,cc.slug
+    FROM country_category_pages cc JOIN countries co ON co.id=cc.country_id
+    WHERE cc.category_id=? AND cc.is_active=1 AND co.is_active=1
+      AND cc.robots LIKE 'index%' AND co.robots LIKE 'index%'
+      AND cc.slug<>'' AND co.slug<>''
+    ORDER BY co.name,cc.slug", [(int)$p['category_id']]);
+
 $identity = $p['name'];
 if (trim((string)$p['product_code']) !== '' && stripos($identity,$p['product_code']) === false) {
     $identity .= ' ('.$p['product_code'].')';
+}
+$model = trim((string)($p['model'] ?? ''));
+if ($model !== '' && mb_stripos($identity,$model) === false) {
+    $identity .= ' – Model '.$model;
 }
 $summary = excerpt($p['short_description'],160) ?: excerpt($p['description'],160);
 if ($summary && mb_stripos($summary,$p['name']) === false) {
@@ -812,6 +824,16 @@ require __DIR__ . '/includes/header.php';
                     <p><?= e($answer) ?></p>
                 </details>
             <?php endforeach; ?>
+            <?php if ($destinations): ?>
+            <details>
+                <summary>Where can I find country information for <?= e($p['category_name']) ?>?</summary>
+                <ul>
+                <?php foreach ($destinations as $destination): ?>
+                    <li><a href="<?= e(SITE_URL.'/'.rawurlencode($destination['country_slug']).'/'.rawurlencode($destination['slug']).'/') ?>"><?= e($destination['name']) ?></a></li>
+                <?php endforeach; ?>
+                </ul>
+            </details>
+            <?php endif; ?>
             <p><a href="<?= SITE_URL ?>/request-quote.php?product=<?= (int)$p['id'] ?>">Request a quote</a>
              · <a href="<?= SITE_URL ?>/contact/?subject=<?= rawurlencode($identity) ?>">Ask about this product</a>
              · <a href="<?= SITE_URL ?>/shipping.php">Shipping and customs</a>

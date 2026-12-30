@@ -24,6 +24,7 @@ $total=$found=$cursor=$remote=0;
 $results=[];
 $duplicates=[];
 $seoNames=[];
+$expectedProducts=[];
 $repeatFields=['seo_title'=>'titledup','meta_description'=>'metadup','description'=>'bodydup'];
 foreach ($repeatFields as $field=>$issue) {
     foreach (db_all("SELECT SHA2(LOWER(TRIM($field)),256) AS fingerprint FROM products
@@ -49,7 +50,7 @@ function local_asset(string $path): ?string {
     return $resolved && str_starts_with($resolved,realpath(ROOT_PATH).'/') && is_file($resolved) ? $resolved : '';
 }
 do {
-    $batch=db_all("SELECT p.id,p.name,p.slug,p.main_image,p.product_code,p.image_alt,p.category_id,p.subcategory_id,p.sub_subcategory_id,
+    $batch=db_all("SELECT p.id,p.name,p.slug,p.canonical_url,p.robots,p.main_image,p.product_code,p.image_alt,p.category_id,p.subcategory_id,p.sub_subcategory_id,
         LEFT(p.short_description,4096) brief,LEFT(p.description,4096) details,p.seo_title,p.meta_description,
         SHA2(LOWER(TRIM(p.seo_title)),256) titledup,
         SHA2(LOWER(TRIM(p.meta_description)),256) metadup,
@@ -64,6 +65,14 @@ do {
         $total++;
         $issues=[];
         $seoNames[]=$r['name'];
+        // Compare active, self-canonical products only. Respect intentional exclusions.
+        if ($r['cs'] && preg_match('/^index\b/i', trim((string)$r['robots'])) && trim($r['slug']) !== '') {
+            $slug = public_product_slug($r['slug']);
+            $canonical = rtrim(trim((string)$r['canonical_url']),'/');
+            if ($slug !== $r['slug'] || $canonical === '' || $canonical === SITE_URL.'/product/'.$slug) {
+                $expectedProducts['/product/'.$slug.'/'] = true;
+            }
+        }
         foreach ($repeatFields as $issue) {
             if (isset($duplicates[$issue][$r[$issue]])) $issues[]=$issue;
         }
@@ -253,6 +262,8 @@ require __DIR__.'/layout-start.php';
 <section>
 <h2>Automatic checks on page load</h2>
 <p>XML sitemap · <span id="xml-result" role="status">Checking…</span></p>
+<p>Product URLs in sitemap · <span id="product-coverage">Awaiting a valid sitemap</span></p>
+<small>Compares active products that allow indexing and have no alternate canonical. Google decides which URLs to index.</small>
 <p>Google Analytics · <span id="ga-result" data-ga="<?= e(setting('ga4_id')) ?>" data-gtm="<?= e(setting('gtm_id')) ?>" role="status">Checking…</span></p>
 <small>Checks sitemap structure and homepage markup. Use GA4 Realtime to confirm event delivery.</small>
 </section>
@@ -264,6 +275,7 @@ require __DIR__.'/layout-start.php';
   const meter=document.getElementById('map-meter');
   const progress=document.getElementById('map-progress');
   const errors=document.getElementById('map-errors');
+  let productCoverage=null;
   const jobs=new Map();
   const origin=location.origin;
   for (const path of ['/', '/contact.php', '/request-quote.php', '/products.php', '/robots.txt']) {
@@ -288,7 +300,8 @@ require __DIR__.'/layout-start.php';
     progress.textContent=label+' · '+offset+' of '+queue.length+' checked · '+issues+' to review';
   }
   download.onclick=()=>{
-    const data=JSON.stringify({productReview:<?= json_encode($productReview, JSON_HEX_TAG | JSON_THROW_ON_ERROR) ?>,checkedAt:new Date().toISOString(),total:queue.length,checked:offset,
+    const data=JSON.stringify({productCoverage,mailAttempts:<?= json_encode(array_count_values(array_column($events,'result')), JSON_HEX_TAG | JSON_THROW_ON_ERROR) ?>,
+      productReview:<?= json_encode($productReview, JSON_HEX_TAG | JSON_THROW_ON_ERROR) ?>,checkedAt:new Date().toISOString(),total:queue.length,checked:offset,
       sitemap:document.getElementById('xml-result').textContent,results},null,2);
     const a=document.createElement('a');
     a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
@@ -390,6 +403,11 @@ require __DIR__.'/layout-start.php';
     }
     if (invalid || duplicates) return 'Review · '+invalid+' invalid entries, '+duplicates+' duplicates';
     if (!seen.has(new URL('../',location.href).href)) return 'Homepage missing';
+    const paths=<?= json_encode(array_keys($expectedProducts), JSON_HEX_TAG | JSON_THROW_ON_ERROR) ?>;
+    const missing=paths.filter(path=>!seen.has(origin+path));
+    productCoverage={expected:paths.length,missing};
+    document.getElementById('product-coverage').textContent=(paths.length-missing.length)+' of '+paths.length+
+      (missing.length?' · Download results for missing URLs':'');
     return 'Passed · '+seen.size+' unique URLs';
   }).finally(()=>{
     queue=[...jobs];
@@ -478,7 +496,7 @@ require __DIR__.'/layout-start.php';
 <?php foreach ($badPdfs as $title): ?><p><?= e($title) ?></p><?php endforeach; ?></section>
 <section><h2>Enquiry notifications</h2>
 <p><a href="rfqs.php">RFQ records</a> · <a href="inquiries.php">Contact records</a> · <?= filter_var(setting('email',''),FILTER_VALIDATE_EMAIL)?'Recipient format valid':'Review recipient in Settings' ?> · <?= function_exists('mail')?'PHP mail available':'PHP mail unavailable' ?></p>
-<p>Submission does not confirm inbox delivery. Check cPanel Track Delivery for the final result.</p>
+<p>Downloaded reports include status counts for up to 10 recent attempts, without customer details. Submission does not confirm inbox delivery. Check cPanel Track Delivery for the final result.</p>
 <?php if (!$events): ?>No recorded attempts yet.<?php endif; ?>
 <?php foreach ($events as $event): ?><p><?= e($event['logged'].' UTC · '.$event['kind'].' #'.$event['record_id'].' · '.$event['result']) ?></p><?php endforeach; ?>
 </section></div>

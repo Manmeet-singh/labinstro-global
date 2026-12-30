@@ -23,7 +23,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             source_url(), post('source_page', 'distributor'), 'new'
         ]);
         require_once __DIR__.'/includes/enquiry-status.php';
-        notify_sales('Distributor', (int)db_insert_id(), 'Distributor application: ' . $company, $person . "\n" . $country . "\n" . $email);
+        notify_sales('Distributor', (int)db_insert_id(), 'Distributor application: ' . $company, enquiry_details([
+            'Contact'=>$person, 'Company'=>$company, 'Country'=>$country, 'City'=>post('city'),
+            'Email'=>$email, 'Phone'=>post('phone'), 'WhatsApp'=>post('whatsapp'),
+            'Categories'=>$interested, 'Market coverage'=>post('market_coverage'), 'Message'=>post('message')
+        ]));
         $_SESSION['distributor_saved'] = true;
         redirect(SITE_URL.'/distributor.php');
     }

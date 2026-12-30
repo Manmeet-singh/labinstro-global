@@ -1,6 +1,15 @@
 <?php
 declare(strict_types=1);
 
+function enquiry_details(array $fields): string
+{
+    $lines = [];
+    foreach ($fields as $label => $value) {
+        if (trim($value) !== '') $lines[] = $label.': '.$value;
+    }
+    return implode("\n", $lines);
+}
+
 // A saved enquiry remains available in the dashboard even if transport fails.
 function notify_sales(string $kind, int $record, string $subject, string $body): void
 {
