@@ -6,7 +6,7 @@ require_once __DIR__ . '/includes/catalogue-connection.php';
 
 header('Content-Type: application/xml; charset=UTF-8');
 
-function url_el(string $loc, string $freq = 'weekly', string $pri = '0.6', ?string $updated = null): string
+function url_el(string $loc, string $freq = 'weekly', string $pri = '0.6', ?string $updated = null, array $photos = []): string
 {
     $mod = '';
     if ($updated && preg_match('/^[0-9]{4}-[0-9]{2}-[0-9]{2}/',$updated)) {
@@ -17,9 +17,20 @@ function url_el(string $loc, string $freq = 'weekly', string $pri = '0.6', ?stri
         }
     }
 
+    $images = '';
+    $seen = [];
+    foreach ($photos as $photo) {
+        $path = trim((string)$photo);
+        if (!$path || stripos($path,'placeholder') !== false || !product_photo_available($path)) continue;
+        $image = str_replace(' ', '%20', media_url($path));
+        if (!filter_var($image,FILTER_VALIDATE_URL) || !preg_match('~^https?://~i',$image) || isset($seen[$image])) continue;
+        $seen[$image] = true;
+        $images .= '    <image:image><image:loc>'.htmlspecialchars($image, ENT_XML1 | ENT_SUBSTITUTE)."</image:loc></image:image>\n";
+        if (count($seen) >= 1000) break;
+    }
     return "  <url>\n"
         . "    <loc>" . htmlspecialchars($loc, ENT_XML1) . "</loc>\n"
-        . $mod
+        . $mod . $images
         . "    <changefreq>{$freq}</changefreq>\n"
         . "    <priority>{$pri}</priority>\n"
         . "  </url>\n";
@@ -55,7 +66,7 @@ try {
 function sitemap_xml(): string
 {
     $xml = '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
-    $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+    $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">' . "\n";
 
     $xml .= url_el(SITE_URL . '/', 'daily', '1.0');
     $xml .= url_el(SITE_URL . "/shipping.php");
@@ -87,9 +98,14 @@ function sitemap_xml(): string
         $xml .= url_el(SITE_URL.'/'.$r['category'].'/'.$r['parent'].'/'.$r['slug'].'/', updated: $r['updated_at']);
     }
 
-    $products = sitemap_rows("p.updated_at", "SELECT p.slug, p.canonical_url, {date} FROM products p
+    $products = sitemap_rows("p.updated_at", "SELECT p.id,p.main_image,p.slug, p.canonical_url, {date} FROM products p
             JOIN categories c ON c.id=p.category_id
             WHERE p.is_active=1 AND p.slug<>'' AND p.robots LIKE 'index%'");
+    $gallery = [];
+    foreach (db_all("SELECT i.* FROM product_images i JOIN products p ON p.id=i.product_id
+        WHERE p.is_active=1 AND p.robots LIKE 'index%' ORDER BY i.product_id,i.sort_order") as $image) {
+        $gallery[$image['product_id']][] = $image['image'] ?? $image['image_path'] ?? '';
+    }
     $productSlugs = [];
     $listedProducts = [];
     foreach ($products as $row) {
@@ -114,9 +130,13 @@ function sitemap_xml(): string
         $xml .= url_el(
             $url,
             'weekly',
-            '0.8', updated: $r['updated_at']);
+            '0.8', updated: $r['updated_at'], photos: array_merge([$r['main_image']], $gallery[$r['id']] ?? []));
     }
 
+    require_once __DIR__.'/includes/buyer-articles.php';
+    foreach (buyer_articles() as $key=>$article) {
+        $xml .= url_el(SITE_URL.'/knowledge/'.$key.'/','monthly');
+    }
     foreach (sitemap_rows("updated_at", "SELECT slug, {date} FROM blogs WHERE is_published=1 AND robots LIKE 'index%'") as $r) {
         $xml .= url_el(
             SITE_URL . '/knowledge/' . $r['slug'] . '/',

@@ -66,7 +66,7 @@ require ROOT_PATH . '/includes/header.php';
     <?php endif; ?>
     <div class="hero-actions">
       <a class="btn btn-primary" href="<?= e($marketQuote) ?>">Request a Quote</a>
-      <a class="btn btn-outline" href="<?= SITE_URL ?>/distributor.php">Become a Distributor</a>
+      <a class="btn btn-outline" href="<?= e(SITE_URL.'/distributor.php?market='.rawurlencode($country['slug'])) ?>">Become a Distributor</a>
       <a class="btn btn-ghost" href="<?= SITE_URL ?>/contact/">Contact</a>
     </div>
   </div>
@@ -90,7 +90,7 @@ require ROOT_PATH . '/includes/header.php';
       <?php if (in_array('scientific-instruments', $uaeCategories, true)): ?>
       <li><a href="<?= e(SITE_URL) ?>/uae/scientific-instruments/">Scientific instruments</a> — compare measurement ranges, accessories and documentation.</li>
       <?php endif; ?>
-      <li><a href="<?= e(SITE_URL) ?>/distributor.php">UAE distributor enquiries</a> — tell us which institutions you supply, the product lines you cover and your expected order quantities.</li>
+      <li><a href="<?= e(SITE_URL.'/distributor.php?market='.rawurlencode($country['slug'])) ?>">UAE distributor enquiries</a> — tell us which institutions you supply, the product lines you cover and your expected order quantities.</li>
     </ul>
     <?php endif; ?>
     <?php if ($marketGuide): ?>

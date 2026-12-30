@@ -117,7 +117,7 @@ if (!$summary) {
     $summary = excerpt($identity.' · '.$p['category_name'].'. Request a price, specifications and delivery information from Labinstro Global.',160);
 }
 $p['meta_description'] = trim((string)$p['meta_description']) ?: ($buyingNote ? excerpt($buyingNote[1],160) : $summary);
-$p['image_alt'] = trim((string)$p['image_alt']) ?: $p['name'];
+$p['image_alt'] = trim((string)$p['image_alt']) ?: $identity;
 $p['seo_title'] = trim((string)$p['seo_title']);
 if ($buyingNote && in_array($p['seo_title'], ['', $p['name'], $p['name'].' | LABINSTRO GLOBAL'], true)) {
     $p['seo_title'] = $buyingNote[0].' | Labinstro Global';
@@ -847,6 +847,12 @@ require __DIR__ . '/includes/header.php';
 
 
         <section class="prose" aria-labelledby="product-questions">
+            <?php if (in_array($p['slug'], ['rotary-sieve-shaker-rotap-liat-9003-18','blaines-air-permeability-apparatus'], true)): ?>
+            <?php require_once __DIR__.'/includes/buyer-articles.php';
+            foreach (buyer_articles() as $articleSlug=>$article):
+                if (($article['product'] ?? '') !== $p['slug']) continue; ?>
+                <p><a href="<?= e(SITE_URL.'/knowledge/'.$articleSlug.'/') ?>"><?= e($article['title']) ?></a></p>
+            <?php endforeach; endif; ?>
             <h2 id="product-questions">Frequently asked questions</h2>
             <?php foreach ($questions as $question=>$answer): ?>
                 <details>
@@ -915,6 +921,8 @@ document.addEventListener('DOMContentLoaded', function () {
 
                 if (mainImage && image) {
                     mainImage.src = image;
+                    const thumbnail = this.querySelector('img');
+                    if (thumbnail) mainImage.alt = thumbnail.alt;
                 }
 
             });

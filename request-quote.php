@@ -43,6 +43,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && !$countryHint && is_string($_GET['ma
         }
     }
 }
+if (is_string($_GET['guide'] ?? null) && !rfq_basket()) {
+    require_once __DIR__.'/includes/buyer-articles.php';
+    $guide = buyer_articles()[$_GET['guide']] ?? null;
+    if ($guide) $rangeHint = $guide['item'];
+}
 $prefill = (int)get('product');
 if ($prefill && $_SERVER['REQUEST_METHOD']==='GET' && !isset(rfq_basket()[$prefill])) {
     rfq_add($prefill, 1);

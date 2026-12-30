@@ -53,6 +53,7 @@ require_once ROOT_PATH . '/includes/guide-links.php';
     <p><?= e($introText) ?></p>
     <div class="hero-actions">
       <a class="btn btn-primary" href="<?= e($marketQuote) ?>">Request a Quote</a>
+      <a class="btn btn-outline" href="<?= e(SITE_URL.'/distributor.php?'.http_build_query(['market'=>$country['slug'],'section'=>$cc['slug']])) ?>">Distributor enquiry</a>
       <a class="btn btn-outline" href="<?= SITE_URL ?>/<?= e($cc['category_slug']) ?>/">Full category catalogue</a>
     </div>
   </div>
