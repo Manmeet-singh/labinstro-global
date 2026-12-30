@@ -200,6 +200,15 @@ if ($guide) {
     if (trim((string)($source['seo_title'] ?? '')) === '') $title = $guide[0];
     if (trim((string)($source['meta_description'] ?? '')) === '') $desc = $guide[1];
 }
+// Disambiguate matching range names without overriding custom catalogue copy.
+if ($subcategory && empty($subSubcategory) && !$guide) {
+    if ($title === $h1.' | LABINSTRO GLOBAL') {
+        $title = $h1.' | '.$category['name'].' | LABINSTRO GLOBAL';
+    }
+    if (!$desc || strcasecmp($desc, 'Request pricing for '.$h1.' from LABINSTRO GLOBAL.') === 0) {
+        $desc = excerpt($category['name'].' — '.$h1.'. Compare available models and request a quote with quantities and delivery details.',160);
+    }
+}
 if (!$subcategory && $subs && $showProducts && $pageNum === 1) {
     $canonical = $base . '?view=products';
     $title = 'All Products | ' . $title;
@@ -266,6 +275,7 @@ require ROOT_PATH . '/includes/header.php';
                  product-grid class CSS ke saath match karti hai
             -->
 
+            <h2 class="sr-only">Products in <?= e($h1) ?></h2>
             <div class="product-grid">
 
                 <?php foreach ($items as $p): ?>
@@ -428,6 +438,7 @@ require ROOT_PATH . '/includes/header.php';
         <?php else: ?>
 
 
+            <h2 class="sr-only">Products in <?= e($h1) ?></h2>
             <div class="product-grid">
 
                 <?php foreach ($items as $p): ?>

@@ -48,6 +48,7 @@ $status = match (true) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Choose whether Labinstro Global can use visitor analytics on this device.">
 <title>Privacy choices | Labinstro Global</title>
 <style>
 body{margin:0;background:#f0f5f9;color:#092b46;font:17px/1.55 system-ui,sans-serif}

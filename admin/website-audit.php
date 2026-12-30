@@ -2,6 +2,9 @@
 declare(strict_types=1);
 require_once dirname(__DIR__).'/includes/auth.php';
 require_admin();
+require_once dirname(__DIR__).'/includes/legacy-catalogue.php';
+[$expectedPaths, $legacyProducts] = legacy_catalogue_rules();
+foreach ($legacyProducts as $oldPath => $rule) $expectedPaths[$oldPath] = $rule[0];
 header('Cache-Control: no-store');
 if (isset($_GET['links_after'])) {
     header('Content-Type: application/json');
@@ -126,6 +129,16 @@ require __DIR__.'/layout-start.php';
 .audit table{width:100%;min-width:550px}.audit p{line-height:1.5}.audit h2{font-size:20px}
 </style>
 <div class="audit">
+<section id="link-check">
+<h2>Live website check</h2>
+<p>Check the enquiry pages, <?= count($expectedPaths) ?> old catalogue links and the sitemap in one run. Keep this tab open. The check runs one request at a time and never submits a form.</p>
+<button type="button" class="btn" id="map-scan" disabled>Check website</button>
+<button type="button" class="btn" id="map-download" disabled>Download results</button>
+<p><progress id="map-meter" aria-label="Links checked" value="0" max="1"></progress> <output id="map-progress">Loading sitemap…</output></p>
+<small>Checks HTTP status and final address. Google indexing and page content require separate review. An original page that still works can take priority over its redirect.</small>
+<ul id="map-errors"></ul>
+</section>
+
 <section id="php-status">
 <h2>PHP server status</h2>
 <p><b>OPcache</b> · <?= e($opcacheReport) ?></p>
@@ -147,10 +160,6 @@ require __DIR__.'/layout-start.php';
 <a href="https://search.google.com/search-console?resource_id=<?= rawurlencode(SITE_URL.'/') ?>" target="_blank" rel="noopener">Verify the URL-prefix property</a> ·
 <a href="https://search.google.com/search-console/sitemaps?resource_id=<?= rawurlencode(SITE_URL.'/') ?>" target="_blank" rel="noopener">Submit sitemap.xml</a></p>
 <p>Check indexing and inbound links in Search Console. Tag detection alone cannot confirm ownership or DNS verification.</p>
-<h3>Check sitemap links</h3>
-<p>Checks this site's listed pages in batches of 20. A successful HTTP response cannot detect a soft 404.</p>
-<button class="btn" id="map-scan" disabled>Check next URLs</button>
-<output id="map-progress"></output><ul id="map-errors"></ul>
 <details><summary>Compare competitor keywords</summary>
 <p>Paste public product titles or headings, one per line. This compares phrases against active product names in your catalogue. Counts are mentions, not search volume.</p>
 <textarea id="headings" aria-label="Competitor headings" maxlength="12000" rows="5" style="width:100%"></textarea>
@@ -192,26 +201,74 @@ require __DIR__.'/layout-start.php';
 <script>
 (() => {
   const scan=document.querySelector('#map-scan');
-  let queue=[], offset=0;
+  const expected=<?= json_encode($expectedPaths, JSON_HEX_TAG | JSON_THROW_ON_ERROR) ?>;
+  const download=document.getElementById('map-download');
+  const meter=document.getElementById('map-meter');
+  const progress=document.getElementById('map-progress');
+  const errors=document.getElementById('map-errors');
+  const jobs=new Map();
+  const origin=location.origin;
+  for (const path of ['/', '/contact.php', '/request-quote.php', '/products.php', '/robots.txt']) {
+    jobs.set(origin+path, '');
+  }
+  for (const [source, target] of Object.entries(expected)) {
+    jobs.set(origin+'/'+source, origin+'/'+target+'/');
+  }
+  let queue=[], offset=0, running=false, pause=false, issues=0;
+  const results=[];
+  function status(label) {
+    meter.value=offset;
+    progress.textContent=label+' · '+offset+' of '+queue.length+' checked · '+issues+' to review';
+  }
+  download.onclick=()=>{
+    const data=JSON.stringify({checkedAt:new Date().toISOString(),total:queue.length,checked:offset,
+      sitemap:document.getElementById('xml-result').textContent,results},null,2);
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));
+    a.download='Labinstro-website-check.json';
+    a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+  };
   scan.onclick=async()=>{
-    scan.disabled=true;
-    const end=Math.min(offset+20,queue.length);
-    while(offset<end){
-      const url=queue[offset++];
-      let issue='';
+    if(running){ pause=true; scan.disabled=true; return; }
+    running=true;
+    pause=false;
+    scan.textContent='Pause';
+    let consecutiveErrors=0;
+    while(offset<queue.length && !pause){
+      const [url,target]=queue[offset];
+      const row={url,target,status:null,finalUrl:'',issue:''};
       try {
-        const res=await fetch(url,{method:'HEAD',credentials:'omit',redirect:'manual',signal:AbortSignal.timeout(10000)});
-        if(!res.ok)issue=res.type==='opaqueredirect'?'Redirect':'HTTP '+res.status;
-      } catch { issue='Network error or timeout'; }
-      if(issue){
-        const li=document.createElement('li');
-        li.textContent=issue+' · '+url;
-        document.querySelector('#map-errors').append(li);
+        const res=await fetch(url,{method:'HEAD',mode:'same-origin',credentials:'omit',
+          cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
+        row.status=res.status;
+        row.finalUrl=res.url;
+        if(!res.ok) row.issue='HTTP '+res.status;
+        else if(target && !res.redirected) row.issue='Original page still served';
+        else if(target && res.url!==target) row.issue='Different destination';
+        else if(!target && res.redirected) row.issue='Unexpected redirect';
+        else if(!target && /\bnoindex\b/i.test(res.headers.get('X-Robots-Tag')||'')) row.issue='Noindex header';
+      } catch { row.issue='Network, timeout or off-site redirect'; }
+      if(row.issue){
+        issues++;
+        if(issues<=30){
+          const li=document.createElement('li');
+          li.textContent=row.issue+' · '+url;
+          errors.append(li);
+        } else if(issues===31) errors.append('Download results for the remaining entries.');
       }
-      document.querySelector('#map-progress').textContent=' Checked '+offset+' of '+queue.length;
-      await new Promise(resolve=>setTimeout(resolve,300));
+      results.push(row);
+      offset++;
+      download.disabled=false;
+      consecutiveErrors=(!row.status || row.status>=500) ? consecutiveErrors+1 : 0;
+      if(row.status===429 || consecutiveErrors>=3) pause=true;
+      status('Checking');
+      if(!pause) await new Promise(resolve=>setTimeout(resolve,500));
     }
+    running=false;
     scan.disabled=offset===queue.length;
+    scan.textContent=scan.disabled?'Check complete':'Resume';
+    status(scan.disabled?'Complete':(consecutiveErrors>=3 || results.at(-1)?.status===429?'Paused after server or network errors':'Paused'));
   };
   async function check(id,path,verify) {
     const result = document.getElementById(id);
@@ -245,14 +302,19 @@ require __DIR__.'/layout-start.php';
         seen.add(url.href);
       } catch { invalid++; }
     }
-    queue=[...seen].filter(value=>{
+    for(const value of seen){
       const u=new URL(value);
-      return !u.search && !u.username && !u.password && !/^\/admin(\/|$)/i.test(u.pathname);
-    });
-    scan.disabled=!queue.length;
+      if(!u.search && !u.username && !u.password && !/^\/(admin|config|includes|database)(\/|$)/i.test(u.pathname)
+          && !jobs.has(value)) jobs.set(value,'');
+    }
     if (invalid || duplicates) return 'Review · '+invalid+' invalid entries, '+duplicates+' duplicates';
     if (!seen.has(new URL('../',location.href).href)) return 'Homepage missing';
     return 'Passed · '+seen.size+' unique URLs';
+  }).finally(()=>{
+    queue=[...jobs];
+    meter.max=queue.length;
+    scan.disabled=false;
+    status('Ready');
   });
   check('ga-result','../',(text,{ga,gtm}) => {
     const bing=document.querySelector('#bing-result');

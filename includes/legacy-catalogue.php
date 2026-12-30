@@ -7,6 +7,61 @@ function redirect_legacy_catalogue(string $source): void
     if (!in_array($_SERVER['REQUEST_METHOD'], ['GET','HEAD'], true)) return;
     // Only handle known, retired paths. A target must still have catalogue items.
     $source = rawurldecode($source);
+    [$renamed, $routes] = legacy_catalogue_rules();
+    if (isset($renamed[$source])) {
+        $target = $renamed[$source];
+        $parts = explode('/', $target);
+        $sql = 'SELECT c.id FROM categories c JOIN products p ON p.category_id=c.id AND p.is_active=1';
+        $where = ' WHERE c.slug=? AND c.is_active=1';
+        if (isset($parts[1])) {
+            $sql .= ' JOIN subcategories s ON s.id=p.subcategory_id AND s.category_id=c.id';
+            $where .= ' AND s.slug=? AND s.is_active=1';
+        }
+        if (isset($parts[2])) {
+            $sql .= ' JOIN sub_subcategories t ON t.id=p.sub_subcategory_id AND t.category_id=c.id AND t.subcategory_id=s.id';
+            $where .= ' AND t.slug=? AND t.is_active=1';
+        }
+        if (!db_one($sql.$where.' LIMIT 1', $parts)) return;
+        send_catalogue_redirect($target);
+    }
+    // Only the literal template instruction may be removed from a product URL.
+    if (preg_match('~^product/([a-z0-9-]+)/To be set to the final published HTTPS product page URL\.$~iD', $source, $m)) {
+        $routes[$source] = ['product/'.public_product_slug(strtolower($m[1])), ''];
+    }
+    if (!isset($routes[$source])) return;
+    [$target,$sku] = $routes[$source];
+    [$parent,$leaf] = explode('/', $target);
+    if ($parent === 'product') {
+        $stored = product_aliases()['stored'][$leaf] ?? $leaf;
+        $row = db_one('SELECT p.product_code FROM products p
+            JOIN categories c ON c.id=p.category_id AND c.is_active=1
+            WHERE p.slug=? AND p.is_active=1', [$stored]);
+        if (!$row) return;
+        if ($sku !== '') {
+            $code = preg_replace('/[^a-z0-9]/', '', strtolower((string)$row['product_code']));
+            if ($code !== str_replace('-', '', $sku)) return;
+        }
+    } else {
+        $row = db_one('SELECT s.id FROM subcategories s
+            JOIN categories c ON c.id=s.category_id
+            WHERE c.slug=? AND s.slug=? AND c.is_active=1 AND s.is_active=1', [$parent,$leaf]);
+        if (!$row) return;
+    }
+    send_catalogue_redirect($target);
+}
+
+function send_catalogue_redirect(string $target): void
+{
+    $query = $_GET;
+    unset($query['_route'], $query['slug']);
+    $location = rtrim(SITE_URL,'/').'/'.$target.'/';
+    header('Location: '.$location.($query ? '?'.http_build_query($query) : ''), true, 301);
+    exit;
+}
+
+// Shared with the authenticated website audit. Always check the real destination at request time.
+function legacy_catalogue_rules(): array
+{
     $renamed = [
         'biology/centrifuges' => 'biology-lab-equipment/centrifuges',
         'biology-lab-equipment/botany-models' => 'biology-lab-equipment/botany-models-and-teaching-aids',
@@ -33,22 +88,6 @@ function redirect_legacy_catalogue(string $source): void
         'physics-lab-equipment/light-equipment' => 'physics-lab-equipment/light',
         'physics-lab-equipment/mechanics-equipment' => 'physics-lab-equipment/mechanics',
     ];
-    if (isset($renamed[$source])) {
-        $target = $renamed[$source];
-        $parts = explode('/', $target);
-        $sql = 'SELECT c.id FROM categories c JOIN products p ON p.category_id=c.id AND p.is_active=1';
-        $where = ' WHERE c.slug=? AND c.is_active=1';
-        if (isset($parts[1])) {
-            $sql .= ' JOIN subcategories s ON s.id=p.subcategory_id AND s.category_id=c.id';
-            $where .= ' AND s.slug=? AND s.is_active=1';
-        }
-        if (isset($parts[2])) {
-            $sql .= ' JOIN sub_subcategories t ON t.id=p.sub_subcategory_id AND t.category_id=c.id AND t.subcategory_id=s.id';
-            $where .= ' AND t.slug=? AND t.is_active=1';
-        }
-        if (!db_one($sql.$where.' LIMIT 1', $parts)) return;
-        send_catalogue_redirect($target);
-    }
     // Historical path => [public target, required SKU when removed from slug].
     $routes = [
         // Additional product paths from the 30 December Search Console export.
@@ -131,37 +170,5 @@ function redirect_legacy_catalogue(string $source): void
         'products/solvent-recovery-assembly-50-ml-round-bottom-flask-recovery-bend-jacketed-coil-condenser-and-receiver-adapter-ligli1-29' => ['product/solvent-recovery-assembly-50-ml-round-bottom-flask-recovery-bend-jacketed-coil-condenser-and-receiver-adapter-ligli1-29', ''],
         'products/squibb-shape-separating-funnel-glass-stop-cock-liglc1-01' => ['product/squibb-shape-separating-funnel-glass-stop-cock', 'liglc1-01'],
     ];
-    // Only the literal template instruction may be removed from a product URL.
-    if (preg_match('~^product/([a-z0-9-]+)/To be set to the final published HTTPS product page URL\.$~iD', $source, $m)) {
-        $routes[$source] = ['product/'.public_product_slug(strtolower($m[1])), ''];
-    }
-    if (!isset($routes[$source])) return;
-    [$target,$sku] = $routes[$source];
-    [$parent,$leaf] = explode('/', $target);
-    if ($parent === 'product') {
-        $stored = product_aliases()['stored'][$leaf] ?? $leaf;
-        $row = db_one('SELECT p.product_code FROM products p
-            JOIN categories c ON c.id=p.category_id AND c.is_active=1
-            WHERE p.slug=? AND p.is_active=1', [$stored]);
-        if (!$row) return;
-        if ($sku !== '') {
-            $code = preg_replace('/[^a-z0-9]/', '', strtolower((string)$row['product_code']));
-            if ($code !== str_replace('-', '', $sku)) return;
-        }
-    } else {
-        $row = db_one('SELECT s.id FROM subcategories s
-            JOIN categories c ON c.id=s.category_id
-            WHERE c.slug=? AND s.slug=? AND c.is_active=1 AND s.is_active=1', [$parent,$leaf]);
-        if (!$row) return;
-    }
-    send_catalogue_redirect($target);
-}
-
-function send_catalogue_redirect(string $target): void
-{
-    $query = $_GET;
-    unset($query['_route'], $query['slug']);
-    $location = rtrim(SITE_URL,'/').'/'.$target.'/';
-    header('Location: '.$location.($query ? '?'.http_build_query($query) : ''), true, 301);
-    exit;
+    return [$renamed, $routes];
 }

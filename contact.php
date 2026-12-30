@@ -28,8 +28,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 $page = db_one("SELECT * FROM pages WHERE slug='contact'");
 $meta = seo_meta([
-    'title' => $page['seo_title'] ?? 'Contact LABINSTRO GLOBAL',
-    'description' => $page['meta_description'] ?? 'Contact the export desk.',
+    'title' => 'Contact the Export Desk | LABINSTRO GLOBAL',
+    'description' => 'Send a product question to the Labinstro Global export desk or request a quotation for laboratory equipment.',
     'canonical' => SITE_URL . '/contact.php',
 ]);
 $crumbs = [['name'=>'Home','url'=>SITE_URL.'/'],['name'=>'Contact Us']];
@@ -58,19 +58,19 @@ require __DIR__ . '/includes/header.php';
         <input type="hidden" name="source_url" value="<?= e(current_url()) ?>">
         <input type="hidden" name="source_page" value="contact">
         <div class="form-row">
-          <div><label>Name *</label><input name="name" required></div>
-          <div><label>Company</label><input name="company"></div>
+          <div><label for="contact-name">Name *</label><input id="contact-name" autocomplete="name" name="name" required value="<?= e(post('name')) ?>"></div>
+          <div><label for="contact-company">Company</label><input id="contact-company" autocomplete="organization" name="company" value="<?= e(post('company')) ?>"></div>
         </div>
         <div class="form-row">
-          <div><label>Country</label><input name="country"></div>
-          <div><label>Email *</label><input type="email" name="email" required></div>
+          <div><label for="contact-country">Country</label><input id="contact-country" autocomplete="country-name" name="country" value="<?= e(post('country')) ?>"></div>
+          <div><label for="contact-email">Email *</label><input id="contact-email" autocomplete="email" type="email" name="email" required value="<?= e(post('email')) ?>"></div>
         </div>
         <div class="form-row">
-          <div><label>Phone</label><input name="phone"></div>
-          <div><label>Subject</label><input name="subject" value="<?= e(get('subject')) ?>"></div>
+          <div><label for="contact-phone">Phone</label><input id="contact-phone" autocomplete="tel" type="tel" name="phone" value="<?= e(post('phone')) ?>"></div>
+          <div><label for="contact-subject">Subject</label><input id="contact-subject" autocomplete="off" name="subject" value="<?= e(post('subject',get('subject'))) ?>"></div>
         </div>
-        <label>Message *</label>
-        <textarea name="message" required></textarea>
+        <label for="contact-message">Message *</label>
+        <textarea id="contact-message" name="message" required><?= e(post('message')) ?></textarea>
         <div class="form-actions"><button class="btn btn-primary" type="submit">Send inquiry</button></div>
       </form>
       <?php endif; ?>
@@ -80,7 +80,7 @@ require __DIR__ . '/includes/header.php';
         <div class="info-card"><?= $embed ?></div>
       <?php else: ?>
         <div class="info-card" style="padding:20px">
-          <h3>Export desk</h3>
+          <h2>Export desk</h2>
           <p>Use this form for general inquiries. For multi-product quotations, use <a href="<?= SITE_URL ?>/request-quote.php">Request a Quote</a>.</p>
           <p><a href="<?= e(whatsapp_link('Hello LABINSTRO GLOBAL')) ?>" target="_blank" rel="noopener">WhatsApp</a></p>
         </div>

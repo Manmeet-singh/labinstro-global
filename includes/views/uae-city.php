@@ -18,6 +18,8 @@ $cityWhatsApp = whatsapp_link("Hello Labinstro Global, I need a quotation for de
 $hasWhatsApp = preg_match('~^https://wa\.me/[0-9]{7,15}\?~', $cityWhatsApp);
 $quoteLink = SITE_URL.'/request-quote.php?destination='.$parts[1];
 require ROOT_PATH . '/includes/header.php';
+require_once ROOT_PATH . '/includes/guide-links.php';
+$available = array_column(db_all('SELECT slug FROM country_category_pages WHERE country_id=? AND is_active=1', [(int)$country['id']]), 'slug');
 ?>
 <section class="page-hero">
   <div class="container">
@@ -52,7 +54,13 @@ require ROOT_PATH . '/includes/header.php';
     <h2>Browse equipment</h2>
     <div class="flag-list">
       <?php foreach ($guide['links'] as $label => $path): ?>
-      <a href="<?= e(SITE_URL.$path) ?>"><?= e($label) ?></a>
+      <?php if (str_starts_with($path, '/uae/')): ?>
+        <?php if (in_array(trim(substr($path, 5), '/'), $available, true)): ?>
+          <a href="<?= e(SITE_URL.$path) ?>"><?= e($label) ?></a>
+        <?php endif; ?>
+      <?php else: ?>
+        <?= guide_range_link($navCats, $path, $label) ?>
+      <?php endif; ?>
       <?php endforeach; ?>
     </div>
     <h2>Sample quotation request</h2>

@@ -111,6 +111,11 @@ if ($homeCss && !preg_match('~url\s*\(|@import|</style~i', $homeCss)): ?>
 
 <script defer src="<?= SITE_URL ?>/assets/js/catalogue.js?v=3"></script>
 <style>
+.btn.btn-accent,.rfq-count span{background:#a3491b;color:#fff}
+.btn.btn-accent:hover{background:#863911}
+.product-card__code{color:#a3491b}
+main p a:not(.btn),main .prose li a:not(.btn){text-decoration:underline;text-underline-offset:.15em}
+main :focus-visible,.header-main :focus-visible{outline:3px solid #075a96;outline-offset:3px;box-shadow:0 0 0 3px white}
 .header-search{position:relative} #matches{position:absolute;top:100%;left:0;width:100%;background:white;box-shadow:0 8px 24px #08274433;z-index:2000;max-height:45vh;overflow:auto}
 #matches a{display:block;padding:10px;color:#082744} #matches a:hover,#matches [aria-selected=true]{background:#e9f5ff}
 @media(max-width:1024px){.header-bar .tagline{display:none}.header-main__inner{flex-wrap:wrap}.header-main form.header-search{display:flex;order:9;flex:1 0 100%;max-width:none}.header-search input{min-width:0}}

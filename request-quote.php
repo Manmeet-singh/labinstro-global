@@ -59,6 +59,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
     }
+    $freeQty = filter_var(post('quantity', '1'), FILTER_VALIDATE_INT,
+        ['options' => ['min_range' => 1, 'max_range' => 999999]]);
+    if (post('product_details') !== '' && $freeQty === false) {
+        $errors[] = 'Enter a quantity from 1 to 999999 for the additional product.';
+    }
     if (!$basket && post('product_details') === '') {
         $errors[] = 'Add products to the RFQ basket or describe the items required.';
     }
@@ -82,7 +87,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
             if (post('product_details') !== '') {
                 db_exec('INSERT INTO rfq_items (rfq_id,product_id,product_name,product_code,quantity,notes) VALUES (?,?,?,?,?,?)', [
-                    $rfqId, null, post('product_details'), '', max(1, (int)post('quantity', '1')), 'Free-text line'
+                    $rfqId, null, post('product_details'), '', $freeQty, 'Free-text line'
                 ]);
             }
             db()->commit();
@@ -100,7 +105,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         foreach ($basket as $item) {
             $lines[] = $item['qty'].' × '.$item['name'].' ('.$item['product_code'].')';
         }
-        if (post('product_details')!=='') $lines[] = max(1,(int)post('quantity','1')).' × '.post('product_details');
+        if (post('product_details')!=='') $lines[] = $freeQty.' × '.post('product_details');
         require_once __DIR__.'/includes/partners.php';
         va_track(null,$rfqId);
         partner_capture('RFQ',$rfqId,$email);
@@ -139,6 +144,7 @@ require __DIR__ . '/includes/header.php';
       <?php if ($basket): ?>
         <p><?= count($basket) ?> product line(s) in your <a href="<?= SITE_URL ?>/rfq.php">RFQ basket</a>.</p>
       <?php endif; ?>
+      <h2><?= $basket ? 'Review items and enter your details' : 'Your contact and equipment details' ?></h2>
       <form method="post">
         <?= csrf_field() ?>
         <input type="hidden" name="source_url" value="<?= e(current_url()) ?>">
@@ -151,25 +157,25 @@ require __DIR__ . '/includes/header.php';
           </div>
         <?php endforeach; ?>
         <div class="form-row">
-          <div><label for="rfq-full_name">Full name *</label><input name="full_name" id="rfq-full_name" required value="<?= e(post('full_name')) ?>"></div>
-          <div><label for="rfq-company_name">Company name *</label><input name="company_name" id="rfq-company_name" required value="<?= e(post('company_name')) ?>"></div>
+          <div><label for="rfq-full_name">Full name *</label><input name="full_name" id="rfq-full_name" autocomplete="name" required value="<?= e(post('full_name')) ?>"></div>
+          <div><label for="rfq-company_name">Company name *</label><input name="company_name" id="rfq-company_name" autocomplete="organization" required value="<?= e(post('company_name')) ?>"></div>
         </div>
         <div class="form-row">
-          <div><label for="rfq-country">Country *</label><input name="country" id="rfq-country" required value="<?= e(post('country')) ?>"></div>
-          <div><label for="rfq-city">City</label><input name="city" id="rfq-city" value="<?= e(post('city')) ?>"></div>
+          <div><label for="rfq-country">Country *</label><input name="country" id="rfq-country" autocomplete="country-name" required value="<?= e(post('country')) ?>"></div>
+          <div><label for="rfq-city">City</label><input name="city" id="rfq-city" autocomplete="address-level2" value="<?= e(post('city')) ?>"></div>
         </div>
         <div class="form-row">
-          <div><label for="rfq-email">Email *</label><input type="email" name="email" id="rfq-email" required value="<?= e(post('email')) ?>"></div>
-          <div><label for="rfq-phone">Phone</label><input name="phone" id="rfq-phone" value="<?= e(post('phone')) ?>"></div>
+          <div><label for="rfq-email">Email *</label><input type="email" name="email" id="rfq-email" autocomplete="email" required value="<?= e(post('email')) ?>"></div>
+          <div><label for="rfq-phone">Phone</label><input name="phone" id="rfq-phone" autocomplete="tel" type="tel" value="<?= e(post('phone')) ?>"></div>
         </div>
         <div class="form-row">
-          <div><label for="rfq-whatsapp">WhatsApp</label><input name="whatsapp" id="rfq-whatsapp" value="<?= e(post('whatsapp')) ?>"></div>
+          <div><label for="rfq-whatsapp">WhatsApp</label><input name="whatsapp" id="rfq-whatsapp" autocomplete="off" type="tel" value="<?= e(post('whatsapp')) ?>"></div>
           <div><label for="rfq-delivery_destination">Delivery destination</label><input name="delivery_destination" id="rfq-delivery_destination" placeholder="City, postal code or port, country" value="<?= e(post('delivery_destination', $deliveryHint)) ?>"></div>
         </div>
         <label for="rfq-product_details">Product details (if not using the basket)</label>
         <textarea name="product_details" id="rfq-product_details"><?= e(post('product_details', $rangeHint)) ?></textarea>
         <div class="form-row">
-          <div><label for="rfq-quantity">Quantity (free-text line)</label><input type="number" name="quantity" id="rfq-quantity" min="1" value="<?= e(post('quantity','1')) ?>"></div>
+          <div><label for="rfq-quantity">Quantity (free-text line)</label><input type="number" name="quantity" id="rfq-quantity" min="1" max="999999" value="<?= e(post('quantity','1')) ?>"></div>
           <div></div>
         </div>
         <label for="rfq-specifications_required">Specifications required</label>

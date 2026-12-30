@@ -87,9 +87,32 @@ function sitemap_xml(): string
         $xml .= url_el(SITE_URL.'/'.$r['category'].'/'.$r['parent'].'/'.$r['slug'].'/', updated: $r['updated_at']);
     }
 
-    foreach (sitemap_rows("updated_at", "SELECT slug, {date} FROM products WHERE is_active=1 AND robots LIKE 'index%'") as $r) {
+    $products = sitemap_rows("p.updated_at", "SELECT p.slug, p.canonical_url, {date} FROM products p
+            JOIN categories c ON c.id=p.category_id
+            WHERE p.is_active=1 AND p.slug<>'' AND p.robots LIKE 'index%'");
+    $productSlugs = [];
+    $listedProducts = [];
+    foreach ($products as $row) {
+        $slug = public_product_slug($row['slug']);
+        $self = SITE_URL.'/product/'.$slug;
+        $preferred = trim((string)$row['canonical_url']);
+        // Do not drop both pages if catalogue editors set circular canonicals.
+        if ($slug !== $row['slug'] || $preferred === '' || rtrim($preferred, '/') === $self) {
+            $productSlugs[$slug] = true;
+        }
+    }
+    foreach ($products as $r) {
+        $public = public_product_slug($r['slug']);
+        $url = SITE_URL.'/product/'.$public.'/';
+        // Avoid listing aliases and duplicate rows. Keep the preferred page itself.
+        if (isset($listedProducts[$url])) continue;
+        $canonical = trim((string)$r['canonical_url']);
+        if ($public === $r['slug'] && str_starts_with($canonical, SITE_URL.'/product/')
+            && preg_match('~^([a-zA-Z0-9_-]+)/?$~D', substr($canonical, strlen(SITE_URL.'/product/')), $match)
+            && $match[1] !== $public && isset($productSlugs[$match[1]])) continue;
+        $listedProducts[$url] = true;
         $xml .= url_el(
-            SITE_URL . '/product/' . public_product_slug($r['slug']) . '/',
+            $url,
             'weekly',
             '0.8', updated: $r['updated_at']);
     }

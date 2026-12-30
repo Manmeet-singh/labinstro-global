@@ -459,9 +459,8 @@ require __DIR__ . '/includes/header.php';
 }
 .home .range-guides { padding-left: 1.2rem; margin: .75rem 0 0; }
 .home .range-guides a { display: inline-block; color: #084876; text-decoration: underline; padding: .25rem 0; }
-.home .product-card__code { color: #a3491b; }
 .destination-links a { text-decoration: underline; text-underline-offset: .15em; }
-.btn.btn-accent, .rfq-count span { background: #a3491b; color: white; }
+
 
 @media (max-width: 991px) {
 
@@ -1070,6 +1069,24 @@ document.addEventListener('DOMContentLoaded', function () {
     let sliderTimer = null;
 
     const slideDuration = 5000;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let paused = reducedMotion.matches;
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.style.cssText = 'position:absolute;top:6px;right:6px;z-index:5;background:#082744;color:white;border:1px solid white;border-radius:5px;font-size:14px;min-width:34px;min-height:32px;cursor:pointer';
+    function setPaused(value) {
+        paused = value;
+        toggle.textContent = paused ? '▶' : 'Ⅱ';
+        toggle.setAttribute('aria-label', paused ? 'Play banners' : 'Pause banners');
+        startSlider();
+    }
+    toggle.addEventListener('click', () => setPaused(!paused));
+    slider.prepend(toggle);
+    slider.addEventListener('focusin', event => {
+        if (event.target !== toggle) setPaused(true);
+    });
+    reducedMotion.addEventListener?.('change', event => setPaused(event.matches));
+    setPaused(paused);
 
 
     /* =====================================================
@@ -1148,6 +1165,7 @@ document.addEventListener('DOMContentLoaded', function () {
         stopSlider();
 
 
+        if (paused || document.hidden || slider.matches(':hover')) return;
         sliderTimer = setInterval(function () {
 
             nextSlide();
