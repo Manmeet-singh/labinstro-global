@@ -1,5 +1,35 @@
 <?php
 $guides = [
+    "biology-lab-equipment/centrifuges/" => [
+        "Laboratory Centrifuges | Labinstro Global",
+        "Specify tube sizes, rotor capacity and available bench space when requesting a centrifuge quotation.",
+        "List the tube dimensions and number of positions needed. Indicate whether the quote should include adapters, a refrigerated unit or a specific rotor type.",
+    ],
+    "biology-lab-equipment/incubators/" => [
+        "Laboratory Incubators | Labinstro Global",
+        "Request incubator pricing by chamber volume, shelf layout and temperature requirements.",
+        "Measure the tallest container and the footprint of each tray. Include shelf spacing, required temperature range and clearance around the cabinet in your enquiry.",
+    ],
+    "biology-lab-equipment/botany-models-and-teaching-aids/" => [
+        "Botany Models and Teaching Aids | Labinstro Global",
+        "Choose botanical teaching models by plant structure, scale and classroom size.",
+        "For a classroom demonstration, specify the structure to illustrate, such as a leaf section or a flower. State whether you need removable parts, a numbered key or individual sets for each group.",
+    ],
+    "biology-lab-equipment/zoology-models-and-teaching-aids/" => [
+        "Zoology Models and Teaching Aids | Labinstro Global",
+        "Request pricing for zoology models by species, anatomical system and teaching format.",
+        "Include the species and anatomical system in your list. Mention whether the model should be mounted or detachable and which parts students need to identify.",
+    ],
+    "biology-lab-equipment/microscope-slides-and-accessories/" => [
+        "Microscope Slides and Accessories | Labinstro Global",
+        "Specify slide dimensions, edge finish, cover glass and pack quantity for a quotation.",
+        "For blank slides, list the dimensions, edge finish and marking area. For prepared teaching sets, include the subject list and number of student stations.",
+    ],
+    "biology-lab-equipment/biology-educational-kits/" => [
+        "Biology Educational Kits | Labinstro Global",
+        "Request a classroom kit quotation by grade level, lesson topic and group size.",
+        "Include your syllabus topics, class size and number of students per group. List any equipment already in the classroom so the quote can separate shared equipment from individual kits.",
+    ],
     "lab-furniture/laboratory-tables/balance-table/" => [
         "Anti-Vibration Balance Tables | Labinstro Global",
         "Compare open-frame, drawer and cabinet balance tables. Share your balance dimensions and available space for a quotation.",

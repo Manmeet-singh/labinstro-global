@@ -263,7 +263,7 @@ require ROOT_PATH . '/includes/header.php';
 
             <p>
                 No products are listed in this category yet.
-                <a href="<?= SITE_URL ?>/request-quote.php">
+                <a href="<?= e(SITE_URL) ?>/request-quote.php<?= $guide ? '?range='.rawurlencode($guidePath) : '' ?>">
                     Request a quote
                 </a>
                 with your specification.
@@ -429,7 +429,7 @@ require ROOT_PATH . '/includes/header.php';
 
             <p>
                 No products are listed in this category yet.
-                <a href="<?= SITE_URL ?>/request-quote.php">
+                <a href="<?= e(SITE_URL) ?>/request-quote.php<?= $guide ? '?range='.rawurlencode($guidePath) : '' ?>">
                     Request a quote
                 </a>
                 with your specification.

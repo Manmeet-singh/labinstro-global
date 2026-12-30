@@ -5,7 +5,7 @@ declare(strict_types=1);
 function redirect_legacy_catalogue(string $source): void
 {
     if (!in_array($_SERVER['REQUEST_METHOD'], ['GET','HEAD'], true)) return;
-    // Only handle known, retired paths. A target must still have catalogue items.
+    // Only handle known, retired paths. The ranges in $renamed require active products.
     $source = rawurldecode($source);
     [$renamed, $routes] = legacy_catalogue_rules();
     if (isset($renamed[$source])) {
@@ -63,13 +63,7 @@ function send_catalogue_redirect(string $target): void
 function legacy_catalogue_rules(): array
 {
     $renamed = [
-        'biology/centrifuges' => 'biology-lab-equipment/centrifuges',
-        'biology-lab-equipment/botany-models' => 'biology-lab-equipment/botany-models-and-teaching-aids',
-        'biology-lab-equipment/zoology-models' => 'biology-lab-equipment/zoology-models-and-teaching-aids',
-        'biology-lab-equipment/microscope-slides' => 'biology-lab-equipment/microscope-slides-and-accessories',
-        'biology-lab-equipment/microscopes' => 'biology-lab-equipment/microscopes-and-microscopy-equipment',
         'biology-lab-equipment/filtration-glassware' => 'laboratory-glassware/filtration-glassware',
-        'educational-equipment/biology-kits' => 'biology-lab-equipment/biology-educational-kits',
         'laboratory-furniture' => 'lab-furniture',
         'laboratory-furniture/chemical-storage-cabinets' => 'lab-furniture/laboratory-storage-furniture/chemical-storage-cabinet',
         'laboratory-furniture/instrument-tables' => 'lab-furniture/laboratory-tables/instrument-table',
@@ -82,14 +76,21 @@ function legacy_catalogue_rules(): array
         'laboratory-glassware/measuring-cylinders' => 'laboratory-glassware/measuring-cylinder',
         'laboratory-glassware/round-bottom-flasks' => 'laboratory-glassware/round-flat-bottom-flasks',
         'laboratory-glassware/volumetric-flasks' => 'laboratory-glassware/measuring-volumetric-flasks',
-        'laboratory-instruments/centrifuges' => 'biology-lab-equipment/centrifuges',
-        'laboratory-instruments/incubators' => 'biology-lab-equipment/incubators',
         'physics-lab-equipment/electricity-equipment' => 'physics-lab-equipment/electricity',
         'physics-lab-equipment/light-equipment' => 'physics-lab-equipment/light',
         'physics-lab-equipment/mechanics-equipment' => 'physics-lab-equipment/mechanics',
     ];
     // Historical path => [public target, required SKU when removed from slug].
     $routes = [
+        // These renamed ranges offer buying guides and enquiries even without listed stock.
+        'biology/centrifuges' => ['biology-lab-equipment/centrifuges', ''],
+        'biology-lab-equipment/botany-models' => ['biology-lab-equipment/botany-models-and-teaching-aids', ''],
+        'biology-lab-equipment/zoology-models' => ['biology-lab-equipment/zoology-models-and-teaching-aids', ''],
+        'biology-lab-equipment/microscope-slides' => ['biology-lab-equipment/microscope-slides-and-accessories', ''],
+        'biology-lab-equipment/microscopes' => ['biology-lab-equipment/microscopes-and-microscopy-equipment', ''],
+        'educational-equipment/biology-kits' => ['biology-lab-equipment/biology-educational-kits', ''],
+        'laboratory-instruments/centrifuges' => ['biology-lab-equipment/centrifuges', ''],
+        'laboratory-instruments/incubators' => ['biology-lab-equipment/incubators', ''],
         // Additional product paths from the 30 December Search Console export.
         'buchner-filter-flask-ligla4-13' => ['product/buchner-filter-flask', 'ligla4-13'],
         'conical-flask-with-socket-ligla4-10' => ['product/conical-flask-with-socket', 'ligla4-10'],

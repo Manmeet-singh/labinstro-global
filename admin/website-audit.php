@@ -133,6 +133,7 @@ require __DIR__.'/layout-start.php';
 <h2>Live website check</h2>
 <p>Check the enquiry pages, <?= count($expectedPaths) ?> old catalogue links and the sitemap in one run. Keep this tab open. The check runs one request at a time and never submits a form.</p>
 <button type="button" class="btn" id="map-scan" disabled>Check website</button>
+<button type="button" class="btn" id="map-quick" disabled>Check key pages and old links only</button>
 <button type="button" class="btn" id="map-download" disabled>Download results</button>
 <p><progress id="map-meter" aria-label="Links checked" value="0" max="1"></progress> <output id="map-progress">Loading sitemap…</output></p>
 <small>Checks HTTP status and final address. Google indexing and page content require separate review. An original page that still works can take priority over its redirect.</small>
@@ -214,6 +215,13 @@ require __DIR__.'/layout-start.php';
   for (const [source, target] of Object.entries(expected)) {
     jobs.set(origin+'/'+source, origin+'/'+target+'/');
   }
+  const quick=document.getElementById('map-quick');
+  const keyPages=[...jobs];
+  quick.onclick=()=>{
+    queue=keyPages;
+    meter.max=queue.length;
+    scan.click();
+  };
   let queue=[], offset=0, running=false, pause=false, issues=0;
   const results=[];
   function status(label) {
@@ -232,6 +240,7 @@ require __DIR__.'/layout-start.php';
   scan.onclick=async()=>{
     if(running){ pause=true; scan.disabled=true; return; }
     running=true;
+    quick.disabled=true;
     pause=false;
     scan.textContent='Pause';
     let consecutiveErrors=0;
@@ -239,8 +248,17 @@ require __DIR__.'/layout-start.php';
       const [url,target]=queue[offset];
       const row={url,target,status:null,finalUrl:'',issue:''};
       try {
-        const res=await fetch(url,{method:'HEAD',mode:'same-origin',credentials:'omit',
+        const request=method=>fetch(url,{method,mode:'same-origin',credentials:'omit',
           cache:'no-store',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(15000)});
+        let res=await request('HEAD').catch(()=>null);
+        // Retry only known public pages. Never GET arbitrary sitemap actions.
+        if((target || url===origin+'/contact.php') && (!res || [405,409,501].includes(res.status))){
+          row.headStatus=res?.status ?? null;
+          row.method='GET';
+          res=await request('GET');
+          if(res.body) await res.body.cancel().catch(()=>{});
+        }
+        if(!res) throw Error('No response');
         row.status=res.status;
         row.finalUrl=res.url;
         if(!res.ok) row.issue='HTTP '+res.status;
@@ -313,7 +331,7 @@ require __DIR__.'/layout-start.php';
   }).finally(()=>{
     queue=[...jobs];
     meter.max=queue.length;
-    scan.disabled=false;
+    scan.disabled=quick.disabled=false;
     status('Ready');
   });
   check('ga-result','../',(text,{ga,gtm}) => {
