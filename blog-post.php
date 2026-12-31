@@ -52,7 +52,10 @@ require __DIR__ . '/includes/header.php';
     <h2>Example enquiry</h2>
     <blockquote><?= e($guide['example']) ?></blockquote>
     <?php require_once __DIR__.'/includes/guide-links.php'; ?>
-    <p><?= guide_range_link($navCats, '/'.$guide['range'], 'Browse this equipment range') ?></p>
+    <?php $rangeLink = guide_range_link($navCats, '/'.$guide['range'], 'Browse this equipment range');
+    if (str_starts_with($rangeLink, '<a ')): ?>
+      <p><?= $rangeLink ?></p>
+    <?php endif; ?>
     <p><button type="button" class="btn btn-outline" id="copy-guide">Copy article link</button> <span role="status" id="copy-status"></span></p>
     <script>
     document.getElementById('copy-guide').onclick=async()=>{

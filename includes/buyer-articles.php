@@ -51,8 +51,36 @@ function buyer_articles(): array
             'check'=>['Frame outside diameter and number of sieves','Assembled height with pan and lid','Total loaded mass and required motion','Voltage, frequency, timer and accessories'],
             'example'=>'Please confirm whether a 200 mm frame stack measuring 335 mm with lid and pan will fit. State the maximum loaded mass, motion, electrical requirements and price with and without sieves.',
         ],
+        'graduated-pipette-delivery-marks' => [
+            'item'=>'Graduated pipettes',
+            'title'=>'Graduated pipettes: how to read delivery marks before ordering',
+            'summary'=>'Compare Mohr and serological pipettes, check the scale and specify the delivery convention your laboratory uses.',
+            'range'=>'laboratory-glassware/graduated-pipettes/',
+            'sections'=>[
+                'Where does the scale end?'=>'A Mohr pipette usually has a final graduation above the tip. The calibrated volume runs between marks. A serological pipette often has graduations extending to the tip. When replacing a set, send the supplier a photo showing both the printed legend and the lowest graduation.',
+                'Read the interval, then the delivery marking'=>'On a scale increasing towards the tip, a change from 1.2 mL to 4.7 mL represents 3.5 mL. Check whether the instrument is marked TD or Ex for delivery, or TC or In for containment. For a full delivery, follow the specified drain time and blow-out instructions. The TD mark alone does not tell you to expel the last drop.',
+                'Compare quotations on the same basis'=>'Two 10 mL pipettes with identical divisions can have different tolerances. Ask for the stated tolerance at the reference temperature, the applicable standard and the certificate supplied. If a method needs one fixed transfer repeatedly, compare a volumetric pipette for that volume.',
+            ],
+            'check'=>['Capacity and smallest division in mL','Position of the final mark and delivery convention','Tolerance, reference temperature and documentation','Compatible pipette filler, pack quantity and destination'],
+            'example'=>'Please quote 24 graduated glass pipettes of 10 mL with 0.1 mL divisions for delivery between marks. Confirm tolerance, drain time and filler compatibility. Show the cost per pack and the number of packs needed.',
+        ],
+        'concrete-beam-testing-machine-selection' => [
+            'item'=>'Concrete beam testing machine',
+            'title'=>'Concrete beam testing machines: specify the span and loading fixture',
+            'summary'=>'Check beam dimensions, support spacing and loading points before comparing flexural testing machines for concrete.',
+            'range'=>'testing-equipment/concrete-testing-equipment/',
+            'sections'=>[
+                'Start with the specimen drawing'=>'Send the beam width, depth and overall length in millimetres. Mark the distance between support centres separately. A 500 mm long beam on a 450 mm support span has 25 mm beyond each support when centred. Giving only the overall length leaves the supplier guessing about the fixture.',
+                'Specify the load arrangement'=>'Centre-point loading uses one upper loading point at midspan. Third-point loading uses two upper points. With a 450 mm span, the latter sit 150 mm and 300 mm from the first support. These dimensions illustrate the geometry only. Use the method and edition specified for your project.',
+                'Check the working range'=>'Ask the laboratory for its expected failure loads and required loading rate. Request the verified force range for the proposed setup, including the lower limit. A high maximum capacity alone cannot establish whether a machine measures smaller loads accurately.',
+                'If you already own a frame'=>'Include the frame model, clear opening and mounting details. Ask the supplier to confirm fixture compatibility and identify any adapter, software or calibration work required. Request a separate price for a complete machine so the two options can be compared.',
+            ],
+            'check'=>['Beam width, depth, length and support span','Test method, loading points and roller details','Expected force range and loading rate control','Calibration scope, power supply and delivery location'],
+            'example'=>'Please quote a flexural testing setup for 100 × 100 × 500 mm beams with a 450 mm support span and third-point loading. Confirm the verified load range and list the rollers, controller, calibration and freight separately.',
+        ],
     ];
-    foreach (db_all('SELECT slug FROM blogs WHERE slug IN (?,?,?)',array_keys($articles)) as $row) {
+    $marks = implode(',', array_fill(0, count($articles), '?'));
+    foreach (db_all("SELECT slug FROM blogs WHERE slug IN ($marks)",array_keys($articles)) as $row) {
         unset($articles[$row['slug']]);
     }
     return $articles;

@@ -475,6 +475,16 @@ require ROOT_PATH . '/includes/header.php';
    FOOTER
 ========================================= */
 
+if ($pageNum === 1):
+    require_once ROOT_PATH . '/includes/buyer-articles.php';
+    foreach (buyer_articles() as $readingSlug => $reading):
+        if ($reading['range'] !== $guidePath) continue; ?>
+    <aside class="container prose">
+        <p>Buying guide &mdash; <a href="<?= e(SITE_URL.'/knowledge/'.$readingSlug.'/') ?>"><?= e($reading['title']) ?></a></p>
+    </aside>
+    <?php endforeach;
+endif;
+
 if ($guide && $pageNum === 1): ?>
 <section class="section section-muted">
   <div class="container prose">

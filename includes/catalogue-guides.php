@@ -1,5 +1,10 @@
 <?php
 $guides = [
+    'laboratory-glassware/graduated-pipettes/' => [
+        'Graduated Pipettes for Laboratory Use | Labinstro Global',
+        'Compare graduated pipettes by capacity, scale division and delivery markings. Request a quote with your quantity, tolerance and certificate requirements.',
+        'For transfers between marks, check the lowest graduation on your existing pipette. For delivery to the tip, specify the required drain and blow-out convention. Include a photo of the markings when matching a teaching set.',
+    ],
     'testing-equipment/concrete-testing-equipment/' => [
         'Concrete Testing Equipment | Labinstro Global',
         'Compare concrete testing equipment for fresh mixes, compression and flexure. Request pricing by specimen dimensions, test method and required load range.',
