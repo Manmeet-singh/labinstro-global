@@ -39,7 +39,7 @@ function buyer_articles(): array
         'rotary-sieve-shaker-stack-size' => [
             'item'=>'Rotary sieve shaker',
             'title'=>'How to size a rotary sieve shaker for an existing sieve stack',
-            'summary'=>'Measure frame diameter, assembled height and loaded mass so a new shaker fits the sieves your laboratory already owns.',
+            'summary'=>'Calculate sieve stack height with the pan and lid. Check frame diameter, loaded mass and motion before ordering a rotary sieve shaker.',
             'range'=>'testing-equipment/soil-testing-equipment/',
             'product'=>'rotary-sieve-shaker-rotap-liat-9003-18',
             'sections'=>[
@@ -54,7 +54,7 @@ function buyer_articles(): array
         'graduated-pipette-delivery-marks' => [
             'item'=>'Graduated pipettes',
             'title'=>'Graduated pipettes: how to read delivery marks before ordering',
-            'summary'=>'Compare Mohr and serological pipettes, check the scale and specify the delivery convention your laboratory uses.',
+            'summary'=>'Calculate volume between two marks on a graduated pipette. Compare Mohr and serological pipettes and check delivery markings before ordering.',
             'range'=>'laboratory-glassware/graduated-pipettes/',
             'sections'=>[
                 'Where does the scale end?'=>'A Mohr pipette usually has a final graduation above the tip. The calibrated volume runs between marks. A serological pipette often has graduations extending to the tip. When replacing a set, send the supplier a photo showing both the printed legend and the lowest graduation.',
@@ -78,6 +78,34 @@ function buyer_articles(): array
             ],
             'check'=>['Beam width, depth, length and support span','Test method, loading points and roller details','Expected force range and loading rate control','Calibration scope, power supply and delivery location'],
             'example'=>'Please quote a flexural testing setup for 100 × 100 × 500 mm beams with a 450 mm support span and third-point loading. Confirm the verified load range and list the rollers, controller, calibration and freight separately.',
+        ],
+        'laboratory-condenser-selection' => [
+            'item'=>'Laboratory glass condenser',
+            'title'=>'Laboratory condensers for reflux and distillation',
+            'summary'=>'Compare Liebig, Allihn and coil condensers and check the joints, clearance and coolant connections on your existing glassware.',
+            'range'=>'laboratory-glassware/condensers-assemblies/',
+            'sections'=>[
+                'Where should the liquid go?'=>'A laboratory condenser removes heat from vapour so it returns to liquid. In reflux, the condensate drains back into the reaction vessel. In distillation, it travels towards a separate receiver. Sketch the vapour inlet and liquid outlet before choosing a design.',
+                'Liebig and Allihn designs'=>'A Liebig condenser has a straight vapour tube inside a cooling jacket. The straight path allows liquid to drain towards a receiver in an inclined distillation assembly. An Allihn condenser has a series of bulbs that increase the surface available for cooling. It is commonly mounted vertically for reflux. Bulbs can retain liquid when inclined.',
+                'Check the flow path on a coil condenser'=>'The word coil can refer to different arrangements. In a Graham design, vapour travels through the coil. In a Dimroth design, coolant travels through the coil. Ask for a sectional drawing showing both paths and confirm that the design suits the intended orientation and cleaning method.',
+                'Compare two quotations'=>'A quote for a 300 mm cooling jacket and one for a 300 mm overall length describe different dimensions. Ask both suppliers for the same drawing measurements. Include room for adapters and tubing bends. Record both mating joints in full, including taper size, length and whether each end needs a cone or socket.',
+            ],
+            'check'=>['Reflux or collection in a separate receiver','Joint markings and orientation at both ends','Overall length, jacket length and available clearance','Coolant connection diameter and tubing requirements'],
+            'example'=>'We need a replacement straight condenser for a teaching distillation set. Please confirm both ground joints against the attached sketch and quote the condenser and receiver adapter separately. Include overall dimensions and hose connection sizes.',
+        ],
+        'school-laboratory-furniture-layout' => [
+            'item'=>'School laboratory furniture',
+            'title'=>'School laboratory furniture planning by class size',
+            'summary'=>'Estimate student workstations, compare fixed benches with movable tables and prepare a room schedule for an educational laboratory furniture quote.',
+            'range'=>'lab-furniture/school-educational-laboratory-furniture/',
+            'sections'=>[
+                'Count simultaneous users'=>'Use the largest class that will work in the room at one time. Three classes of 30 sharing one room at different hours need seating for 30 at a time. Record the number who must work independently and the number who will share apparatus.',
+                'Decide which work needs services'=>'Mark activities that require sinks, fixed equipment or electrical supplies on a floor plan. A serviced perimeter can leave the centre flexible for dry work. An island bench can serve groups on both sides if service routes and accessible circulation allow. Ask a qualified local planner to check access, utilities and safety requirements.',
+                'Separate storage from working space'=>'List the largest item in each equipment set and the number of sets. Measure the clear cabinet opening as well as the internal shelf depth. A tray may fit inside a cabinet but fail to pass through the opening with hinges installed.',
+                'Compare costs per usable station'=>'Ask for the same scope in each quotation. For example, if one supplier includes stools and another prices them separately, add the stools before dividing the comparable totals by the number of student stations. Keep freight, installation and service connections as separate lines.',
+            ],
+            'check'=>['Dimensioned room sketch with doors, windows and fixed services','Largest class size and students per group','Accessible work positions and teacher demonstration area','Furniture, fittings, delivery, installation and exclusions'],
+            'example'=>'Our school needs furniture for 34 students in groups of four. Please quote nine student stations, 34 stools and one teacher demonstration bench. List storage, service fittings and installation separately and flag any layout assumptions.',
         ],
     ];
     $marks = implode(',', array_fill(0, count($articles), '?'));

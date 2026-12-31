@@ -55,11 +55,19 @@ require __DIR__ . '/includes/header.php';
     <?php foreach ($guide['sections'] as $heading=>$paragraph): ?>
       <h2><?= e($heading) ?></h2><p><?= e($paragraph) ?></p>
     <?php endforeach; ?>
+    <?php require __DIR__.'/includes/guide-calculator.php'; ?>
     <h2>Quotation checklist</h2>
     <ul><?php foreach ($guide['check'] as $item): ?><li><?= e($item) ?></li><?php endforeach; ?></ul>
     <h2>Example enquiry</h2>
     <blockquote><?= e($guide['example']) ?></blockquote>
     <?php require_once __DIR__.'/includes/guide-links.php'; ?>
+    <?php if (isset($guide['product'])):
+        $relatedProduct = db_one("SELECT p.name, p.slug FROM products p JOIN categories c ON c.id=p.category_id
+            WHERE p.slug=? AND p.is_active=1 AND c.is_active=1 AND p.robots LIKE 'index%' LIMIT 1", [$guide['product']]);
+        if ($relatedProduct): ?>
+          <p>Product details &mdash; <a href="<?= e(SITE_URL.'/product/'.public_product_slug($relatedProduct['slug']).'/') ?>"><?= e($relatedProduct['name']) ?></a></p>
+        <?php endif;
+    endif; ?>
     <?php $rangeLink = guide_range_link($navCats, '/'.$guide['range'], 'Browse this equipment range');
     if (str_starts_with($rangeLink, '<a ')): ?>
       <p><?= $rangeLink ?></p>
