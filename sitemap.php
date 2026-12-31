@@ -134,7 +134,11 @@ function sitemap_xml(): string
     }
 
     require_once __DIR__.'/includes/buyer-articles.php';
-    foreach (buyer_articles() as $key=>$article) {
+    $articles = buyer_articles();
+    if ($articles || db_one('SELECT id FROM blogs WHERE is_published=1 LIMIT 1')) {
+        $xml .= url_el(SITE_URL.'/blog.php', 'weekly');
+    }
+    foreach ($articles as $key=>$article) {
         $xml .= url_el(SITE_URL.'/knowledge/'.$key.'/','monthly');
     }
     foreach (sitemap_rows("updated_at", "SELECT slug, {date} FROM blogs WHERE is_published=1 AND robots LIKE 'index%'") as $r) {

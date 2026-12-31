@@ -1,5 +1,25 @@
 <?php
 $guides = [
+    'laboratory-glassware/condensers-assemblies/' => [
+        'Laboratory Glass Condensers & Assemblies | Labinstro Global',
+        'Compare laboratory condensers for reflux and distillation. Specify joint sizes, cooling connections and jacket length for a compatible assembly.',
+        'For reflux, check the vertical clearance above your flask. For distillation, measure the available run between the still head and receiver. Record the taper and socket or cone at each end. Ask whether the quoted length refers to the cooling jacket or the whole condenser.',
+    ],
+    'lab-furniture/reagent-racks-shelving/' => [
+        'Laboratory Reagent Racks & Shelving | Labinstro Global',
+        'Plan reagent shelving by bench width, bottle height and shelf load. Request prices for a single bench or a shared island layout.',
+        'Measure the tallest capped bottle and allow room to lift it clear of the retaining edge. On shared benches, mark service outlets and access from both sides. Confirm load per shelf and surface compatibility with your lab manager. Follow the safety data sheet for materials requiring dedicated storage.',
+    ],
+    'lab-furniture/school-educational-laboratory-furniture/' => [
+        'School Science Laboratory Furniture | Labinstro Global',
+        'Plan science lab benches, teacher stations and storage for a school. Send room dimensions, class size and service locations for a quotation.',
+        'A class of 32 working in groups of four needs eight group stations. Mark door swings, accessible work positions, sinks and service points on a room sketch. List teacher demonstration and preparation areas separately, then have the layout reviewed against local access and safety requirements.',
+    ],
+    'testing-equipment/cement-testing-equipment/' => [
+        'Cement Testing Equipment for Laboratory Use | Labinstro Global',
+        'Compare equipment for cement fineness, setting time and strength tests. List the method, specimen dimensions and daily sample count for pricing.',
+        'For air permeability testing, confirm the cell and reference material. For setting time, identify the Vicat accessories required by your method. For strength testing, specify specimen geometry and the expected load range. Itemise moulds and curing capacity separately for overlapping batches.',
+    ],
     'laboratory-glassware/graduated-pipettes/' => [
         'Graduated Pipettes for Laboratory Use | Labinstro Global',
         'Compare graduated pipettes by capacity, scale division and delivery markings. Request a quote with your quantity, tolerance and certificate requirements.',

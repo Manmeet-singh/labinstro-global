@@ -66,6 +66,7 @@ function buyer_articles(): array
         ],
         'concrete-beam-testing-machine-selection' => [
             'item'=>'Concrete beam testing machine',
+            'product'=>'flexure-testing-machine-motorised',
             'title'=>'Concrete beam testing machines: specify the span and loading fixture',
             'summary'=>'Check beam dimensions, support spacing and loading points before comparing flexural testing machines for concrete.',
             'range'=>'testing-equipment/concrete-testing-equipment/',

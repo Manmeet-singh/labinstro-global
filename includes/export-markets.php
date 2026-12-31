@@ -3,6 +3,20 @@ declare(strict_types=1);
 
 // Suggested handover points for enquiries. Availability and charges require a quotation.
 return [
+    'indonesia' => [
+        'heading' => 'Quoting for an Indonesian campus or port',
+        'description' => 'Request laboratory equipment pricing for Indonesia. Specify port collection or delivery to your campus, including island, city and postal code.',
+        'copy' => 'For a campus outside Java, include the island and postal code so onward transport can be priced separately. If your forwarder collects in Jakarta or Surabaya, ask for the packing list with crate dimensions and weights before comparing port and campus quotations.',
+        'points' => ['jakarta'=>'Jakarta', 'surabaya'=>'Surabaya'],
+        'ranges' => ['laboratory-glassware/graduated-pipettes'=>'Graduated pipettes', 'testing-equipment/soil-testing-equipment'=>'Soil testing equipment'],
+    ],
+    'oman' => [
+        'heading' => 'Comparing laboratory deliveries to Muscat and Sohar',
+        'description' => 'Request a laboratory equipment quote for Oman with glassware pack sizes, instrument requirements and the delivery point in Muscat or Sohar.',
+        'copy' => 'For a Muscat campus order, specify the building entrance and whether staff can unload crates. For collection at Sohar port, ask for gross weights and packing dimensions. List fragile glassware by pack size and powered instruments by model so your forwarder can compare handling costs.',
+        'points' => ['muscat'=>'Muscat', 'sohar'=>'Sohar port'],
+        'ranges' => ['laboratory-glassware/condensers-assemblies'=>'Laboratory condensers', 'lab-furniture/reagent-racks-shelving'=>'Reagent shelving'],
+    ],
     'united-states' => [
         'heading' => 'Comparing freight to a US port and a laboratory address',
         'description' => 'Request laboratory equipment pricing for the United States. Compare port collection with delivery to a ZIP code and specify electrical and unloading needs.',
@@ -35,6 +49,7 @@ return [
         'heading' => 'Comparing delivery to Mombasa and Nairobi',
         'copy' => 'For a Nairobi laboratory, compare a quote to the receiving address with one ending at Mombasa port. Ask who arranges clearance, inland haulage and unloading. For a school project, list the equipment needed per workstation and how many classes use the lab at once.',
         'points' => ['nairobi'=>'Nairobi', 'mombasa'=>'Mombasa port'],
+        'ranges' => ['lab-furniture/school-educational-laboratory-furniture'=>'School laboratory furniture', 'testing-equipment/concrete-testing-equipment'=>'Concrete testing equipment'],
     ],
     'ghana' => [
         'heading' => 'Planning a laboratory order through Tema',

@@ -216,6 +216,7 @@ if (!$subcategory && $subs && $showProducts && $pageNum === 1) {
 if ($pageNum > 1) {
     $canonical = $base . '?page=' . $pageNum;
     $title .= ' | Page ' . $pageNum;
+    $desc = excerpt($h1.' page '.$pageNum.' — '.implode(', ', array_column($items, 'name')), 160);
 }
 
 $meta = seo_meta([
@@ -454,7 +455,7 @@ require ROOT_PATH . '/includes/header.php';
 
             <?php if (!empty($pg)): ?>
 
-                <?= pagination_html($pg, $subs ? $base . '?view=products' : $base) ?>
+                <?= pagination_html($pg, $base, $subs ? $base . '?view=products' : $base) ?>
 
             <?php endif; ?>
 

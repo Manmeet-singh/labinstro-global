@@ -494,7 +494,7 @@ function paginate(int $total, int $page, int $per = 12): array
     return ['page' => $page, 'pages' => $pages, 'offset' => ($page - 1) * $per, 'per' => $per, 'total' => $total];
 }
 
-function pagination_html(array $p, string $base): string
+function pagination_html(array $p, string $base, ?string $firstUrl = null): string
 {
     if ($p['pages'] <= 1) {
         return '';
@@ -502,7 +502,7 @@ function pagination_html(array $p, string $base): string
     $html = '<nav class="pagination-nav" aria-label="Pagination"><ul class="pagination">';
     $sep = str_contains($base, '?') ? '&' : '?';
     for ($i = 1; $i <= $p['pages']; $i++) {
-        $url = $i === 1 ? $base : $base . $sep . 'page=' . $i;
+        $url = $i === 1 ? ($firstUrl ?? $base) : $base . $sep . 'page=' . $i;
         $cls = $i === $p['page'] ? 'active' : '';
         $rel = $i === $p['page'] + 1 ? ' rel="next"' : ($i === $p['page'] - 1 ? ' rel="prev"' : '');
         $html .= '<li class="' . $cls . '"><a href="' . e($url) . '"' . $rel . '>' . $i . '</a></li>';

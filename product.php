@@ -55,6 +55,15 @@ if (isset($aliases['stored'][$publicSlug])) {
     $p['canonical_url'] = $target;
 }
 
+// Consolidate public product URLs only after confirming the product exists.
+if (in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET','HEAD'], true)
+    && parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH) === '/product/'.$p['slug']) {
+    $query = $_GET;
+    unset($query['slug'], $query['_route']);
+    header('Location: '.SITE_URL.'/product/'.rawurlencode($p['slug']).'/'.($query ? '?'.http_build_query($query) : ''), true, 301);
+    exit;
+}
+
 // Imported instructions must never become relative canonical, OG or schema URLs.
 $canonical = trim((string)$p['canonical_url']);
 if (!filter_var($canonical, FILTER_VALIDATE_URL)
@@ -95,6 +104,24 @@ if ($model !== '' && mb_stripos($identity,$model) === false) {
     $identity .= ' – Model '.$model;
 }
 $buyingNotes = [
+    'flexure-testing-machine-motorised' => [
+        'Motorised Flexure Testing Machine for Concrete Beams',
+        'For a concrete beam test, match the loading fixture and support span to your test method. Check that the verified force range covers your expected failure load.',
+        'How do I specify the beam fixture?',
+        'Send the beam cross-section, total length, support span and loading diagram. State whether the method requires centre-point or third-point loading. Ask for the loading rate range and roller dimensions.',
+    ],
+    'gauging-trowel' => [
+        'Gauging Trowel for Mortar and Cement Paste',
+        'When replacing a gauging trowel, measure the blade from heel to tip and record its widest point. The overall tool length includes the handle and can be misleading.',
+        'What should I compare when ordering trowels for a laboratory?',
+        'Compare blade dimensions and profile with the method used in your lab. Specify the blade material, handle preference and number of workstations. Include a photo beside a ruler for a replacement order.',
+    ],
+    'parallelogram-of-force-apparatus-lime-8200-121' => [
+        'Parallelogram of Forces Apparatus for Physics Labs',
+        'This teaching experiment compares the resultant of two forces with the force needed to balance them. Students record the directions and magnitudes and construct a vector diagram.',
+        'What should a classroom set include?',
+        'Check which pulleys, cords, hangers, masses and angle markings are included. State how many groups will work simultaneously and ask whether mounting hardware and spare cords are supplied.',
+    ],
     'blaines-air-permeability-apparatus' => [
         'Blaine Air Permeability Apparatus for Cement Fineness',
         'The Blaine method estimates the specific surface of cement from the time air takes to pass through a prepared bed. It measures fineness indirectly and does not give a particle size distribution.',
@@ -847,7 +874,7 @@ require __DIR__ . '/includes/header.php';
 
 
         <section class="prose" aria-labelledby="product-questions">
-            <?php if (in_array($p['slug'], ['rotary-sieve-shaker-rotap-liat-9003-18','blaines-air-permeability-apparatus'], true)): ?>
+            <?php if (in_array($p['slug'], ['rotary-sieve-shaker-rotap-liat-9003-18','blaines-air-permeability-apparatus','flexure-testing-machine-motorised'], true)): ?>
             <?php require_once __DIR__.'/includes/buyer-articles.php';
             foreach (buyer_articles() as $articleSlug=>$article):
                 if (($article['product'] ?? '') !== $p['slug']) continue; ?>

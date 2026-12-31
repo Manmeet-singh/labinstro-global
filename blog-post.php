@@ -14,6 +14,14 @@ if (!$b) {
         'canonical_url'=>SITE_URL.'/knowledge/'.$slug.'/', 'og_image'=>'', 'featured_image'=>'',
         'content'=>'', 'tags'=>'', 'published_at'=>''];
 }
+$articlePath = parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
+if (in_array($_SERVER['REQUEST_METHOD'] ?? '', ['GET','HEAD'], true)
+    && in_array($articlePath, ['/blog/'.$slug, '/blog/'.$slug.'/', '/knowledge/'.$slug], true)) {
+    $query = $_GET;
+    unset($query['slug'], $query['_route']);
+    header('Location: '.SITE_URL.'/knowledge/'.rawurlencode($slug).'/'.($query ? '?'.http_build_query($query) : ''), true, 301);
+    exit;
+}
 $more = db_all('SELECT title, slug FROM blogs WHERE is_published=1 AND id<>? ORDER BY published_at DESC LIMIT 4', [(int)$b['id']]);
 $meta = seo_meta([
     'title' => $b['seo_title'] ?: ($b['title'] . ' | LABINSTRO GLOBAL'),

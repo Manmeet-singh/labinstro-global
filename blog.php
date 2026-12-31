@@ -6,30 +6,35 @@ $cats = db_all('SELECT * FROM blog_categories WHERE is_active=1 ORDER BY sort_or
 $catSlug = get('category');
 $where = 'is_published=1';
 $params = [];
-if ($catSlug) {
-    $bc = db_one('SELECT * FROM blog_categories WHERE slug=?', [$catSlug]);
-    if ($bc) {
-        $where .= ' AND blog_category_id=?';
-        $params[] = (int)$bc['id'];
-    }
+if ($catSlug !== '') {
+    $bc = db_one('SELECT * FROM blog_categories WHERE slug=? AND is_active=1', [$catSlug]);
+    if (!$bc) render_404();
+    $catSlug = $bc['slug'];
+    $where .= ' AND blog_category_id=?';
+    $params[] = (int)$bc['id'];
 }
 $pageNum = max(1, (int)get('page','1'));
 $total = (int)db_one("SELECT COUNT(*) c FROM blogs WHERE $where", $params)['c'];
 $pg = paginate($total, $pageNum, 9);
-$posts = db_all("SELECT * FROM blogs WHERE $where ORDER BY published_at DESC LIMIT {$pg['per']} OFFSET {$pg['offset']}", $params);
+if ($pageNum > $pg['pages']) render_404();
+$listUrl = SITE_URL.'/blog.php'.($catSlug !== '' ? '?category='.rawurlencode($catSlug) : '');
+$listCanonical = $listUrl.($pageNum > 1 ? ($catSlug !== '' ? '&' : '?').'page='.$pageNum : '');
+$listTitle = ($bc['name'] ?? 'Knowledge Center').($pageNum > 1 ? ' | Page '.$pageNum : '');
+$posts = db_all("SELECT * FROM blogs WHERE $where ORDER BY published_at DESC, id DESC LIMIT {$pg['per']} OFFSET {$pg['offset']}", $params);
 require_once __DIR__.'/includes/buyer-articles.php';
-$guides = (!$catSlug && $pageNum === 1) ? buyer_articles() : [];
+$guides = ($catSlug === '' && $pageNum === 1) ? buyer_articles() : [];
 $meta = seo_meta([
-    'title' => 'Knowledge Center | LABINSTRO GLOBAL',
+    'title' => $listTitle.' | LABINSTRO GLOBAL',
     'description' => 'Guides on laboratory equipment, hospital furniture, glassware selection, school labs and export documentation.',
-    'canonical' => SITE_URL . '/blog.php',
+    'canonical' => $listCanonical,
+    'robots' => !$total && !$guides ? 'noindex,follow' : 'index,follow',
 ]);
 $crumbs = [['name'=>'Home','url'=>SITE_URL.'/'],['name'=>'Blog']];
 require __DIR__ . '/includes/header.php';
 ?>
 <section class="page-hero">
   <div class="container">
-    <h1>Knowledge center</h1>
+    <h1><?= e($listTitle) ?></h1>
     <p>Practical notes for buyers specifying laboratory and hospital equipment for international supply.</p>
     <div class="flag-list">
       <a href="<?= SITE_URL ?>/blog.php">All</a>
@@ -65,7 +70,7 @@ require __DIR__ . '/includes/header.php';
       </article>
       <?php endforeach; ?>
     </div>
-    <?= pagination_html($pg, SITE_URL . '/blog.php' . ($catSlug ? '?category=' . rawurlencode($catSlug) : '')) ?>
+    <?= pagination_html($pg, $listUrl) ?>
     <?php endif; ?>
   </div>
 </section>
